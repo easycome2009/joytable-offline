@@ -1,0 +1,3 @@
+import com.songjian.xiangqi.Engine;
+public class EngineTest {public static void main(String[] args){Engine e=new Engine();if(e.moves(1).size()!=44)throw new AssertionError("initial moves "+e.moves(1).size());int[] before=e.b.clone();if(!e.move(54,45))throw new AssertionError("pawn");e.undo();if(!java.util.Arrays.equals(before,e.b))throw new AssertionError("undo");if(e.move(82,75))throw new AssertionError("blocked horse");if(e.move(81,0))throw new AssertionError("blocked rook");int[] m=e.best(1);if(m==null||!e.legal(m[0],m[1],1))throw new AssertionError("AI");if(!java.util.Arrays.equals(before,e.b))throw new AssertionError("AI mutated board");System.out.println("PASS: initial legal moves, pawn, undo, horse block, rook block, AI legal and immutable");}}
+

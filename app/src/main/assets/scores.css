@@ -1,0 +1,123 @@
+/* Local record book */
+.hall .score-link{position:relative;z-index:2;display:flex;align-items:center;gap:.7em;white-space:nowrap;border:2px solid #ffcf76;border-radius:4em;padding:.25em .85em .25em .32em;font-size:clamp(14px,1.72vw,30px);font-weight:bold;color:#fff5cf;background:linear-gradient(#834438,#442222);box-shadow:inset 0 1px 2px #fff8,0 3px 0 #81401d,0 5px 10px #32202166}
+.score-link .medal{display:grid;place-items:center;width:1.65em;height:1.65em;border-radius:50%;border:.1em solid #fff09b;background:linear-gradient(#ffed83,#ffab13);box-shadow:inset 0 0 0 2px #e9890a,0 2px 0 #a94901;color:#d46800;text-shadow:0 1px 0 #fff790}
+.score-balance{color:#ffe67d;font-size:1.18em;margin-left:.2em;font-variant-numeric:tabular-nums}
+.record-link{padding-left:.7em;border-left:1px solid #ffe0a777;color:#ffdea3;font-size:.9em}
+.info-modal.score-overlay{z-index:100;display:grid;place-items:center;position:fixed;inset:0;background:#161108aa}
+.info-box.ledger{font-size:min(1.65vw,2.8vh);display:flex;flex-direction:column;line-height:1.35;width:min(75vw,122vh);height:86vh;max-height:90vh;padding:2vh 2.1vw;overflow:hidden;color:#612d13}
+.ledger button{float:none;font:inherit;font-weight:800;border:none;background:none;color:inherit;box-shadow:none;text-shadow:none;padding:.55em}
+.ledger-head,.ledger-line{display:flex;align-items:center;justify-content:space-between;gap:.4em}
+.ledger-head h2{font-size:1.65em;margin:0;color:#853016}
+.ledger-head button{min-width:6em;padding:.45em 0;text-align:left;font-size:.86em;color:#98410e}
+.ledger-head button:last-child{font-size:1.7em;min-width:3.1em;text-align:right;padding:0 .2em}
+.ledger-tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#ebc58c;border:1px solid #dea356;border-radius:1.6em;padding:.15em;margin:1.1vh 0}
+.ledger-tabs button{border-radius:1.4em;padding:.45em 0}
+.ledger-tabs .active{background:linear-gradient(#fc823e,#ba380b);box-shadow:0 2px 3px #91360070,inset 0 1px 0 #ffd582;color:#fffbea}
+.ledger-stats{display:grid;grid-template-columns:1.4fr 1fr 1.15fr 1fr;padding:.75em 0;background:linear-gradient(140deg,#165c48,#083b32);color:#fff3c6;border-radius:.75em;border:2px solid #c7944f}
+.ledger-stats div{text-align:center;border-left:1px solid #eece8b55}
+.ledger-stats div:first-child{border:0;color:#ffdf76}
+.ledger-stats strong,.ledger small,.round-scores b{display:block}
+.ledger-stats strong{font-size:1.48em}
+.ledger-line{padding:.85em .35em .45em}
+.ledger-line span,.ledger small{font-size:.81em}
+.ledger-list,.points-rules{overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;touch-action:pan-y;background:#fff9eacc;border:1px solid #e4b878;border-radius:.8em}
+.ledger-list *,.points-rules *{touch-action:pan-y}
+.ledger-entry{display:grid;grid-template-columns:2.25em 1.05fr 1.4fr .7fr;align-items:center;padding:.64em 1em;gap:.65em;border-bottom:1px solid #eed4a8;font-size:.94em}
+.entry-icon{display:grid;place-items:center;font:900 1.38em/1 serif;color:#fffcdf;background:linear-gradient(#e75525,#a32c0f);border-radius:50%;border:.09em solid #f5bb4c;height:1.6em;width:1.6em}
+.entry-icon.mahjong{background:linear-gradient(#388a48,#12603a)}
+.entry-icon.chess{color:#b42c10;background:linear-gradient(#fff2bd,#ebad54)}
+.entry-delta{text-align:right;font-variant-numeric:tabular-nums}
+.entry-delta b{font-size:1.28em}
+.ledger-entry small,.empty-book small{color:#926341}
+.entry-detail{font-size:.92em}
+.plus{color:#b9270b}.minus{color:#146046}.neutral{color:#795c40}
+.empty-book{display:grid;align-content:center;justify-items:center;height:100%;gap:.5em;font-weight:bold;color:#875339}
+.points-rules{padding:1em 1.35em;margin-top:1em}
+.points-rules h3{margin:0;color:#9c390d}
+.points-rules p{line-height:1.65;margin:.3em 0 1em}
+.result-panel.point-result{width:min(64vw,105vh);padding:3vh 3vw;font-size:1.8vw}
+.point-result p{margin:.5em 0}
+.round-scores{display:flex;gap:.4em;justify-content:center}
+.round-scores div{flex:1;background:#fff6dbcc;border:1px solid #e5b567;border-radius:.65em;padding:.48em .1em}
+.round-scores .mine{background:#ffeaa2;border-color:#c87c11;box-shadow:inset 0 0 0 2px #fff6cb}
+.round-scores span{font-size:.9em;font-weight:bold}
+.round-scores b{font-size:1.5em}
+.round-balance{margin:.7em 0;color:#8e350d;font-weight:bold}
+.point-result button.gold{min-width:0;width:29%;padding:0;font-size:1em;margin:0 .3em;height:8vh}
+@media(orientation:portrait){
+ .hall .score-link{font-size:3.1vw}
+ .info-box.ledger{width:94vw;height:80vh;font-size:3.2vw;padding:2vh 2.4vw}
+ .ledger-tabs{margin:1.8vh 0}
+ .ledger-entry{grid-template-columns:2.1em 1fr auto;gap:.1em .55em;padding:.85em .65em;font-size:1em}
+ .ledger-entry .entry-icon{grid-row:1/3}
+ .ledger-entry small{display:inline-block;margin-left:.7em}
+ .entry-delta{grid-column:3;grid-row:1/3}
+ .entry-delta small{display:block}
+ .result-panel.point-result{width:92vw;font-size:3.45vw;padding:2vh 2vw}
+ .point-result p{font-size:.9em}
+ .point-result button.gold{height:6.5vh}
+}
+/* Choose table rules before dealing. */
+.info-modal.setup-overlay{z-index:101;position:fixed}
+.info-box.setup-box{width:min(81vw,129vh);max-height:93vh;font-size:min(1.62vw,2.65vh);line-height:1.45;padding:1.6vh 2vw 2.8vh;color:#713819}
+.setup-box button:not(.gold){float:none;text-shadow:none;box-shadow:none;font:inherit;font-weight:bold;color:inherit;border:0;padding:0;background:none}
+.setup-box .ledger-head span{width:5em}
+.setup-box .ledger-head button{font-size:1.75em;padding:0 .3em;line-height:1.15}
+.variant-list{display:grid;grid-template-columns:repeat(3,1fr);gap:.7em;margin:1.7vh 0}
+.setup-box button.variant{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45em;padding:.9em .15em 1em;background:linear-gradient(#fffcf2,#ffe8b9);border:.12em solid #d8aa64;border-radius:1em;box-shadow:0 .2em 0 #be8643,inset 0 0 0 .12em #fffff599}
+.variant img{border-radius:.48em;background:linear-gradient(#fff,#fffae7);box-shadow:inset 0 0 .15em #825939,0 .15em #d4c4a6,0 .32em #6bac43,0 .42em #3d7921;margin:.18em 0 .48em;padding:.24em;width:3.5em;height:4.52em;object-fit:contain;filter:drop-shadow(0 .16em .15em #40250955)}
+.variant span{display:block;text-align:center}
+.variant b{display:block;font-size:1.42em;line-height:1.4;margin-bottom:.16em}
+.variant small{display:block;font-weight:600;font-size:.85em;line-height:1.65}
+.setup-box .variant.chosen{color:#fff8d6;background:radial-gradient(ellipse at top,#20836c,#085243);border-color:#ffcd62;box-shadow:0 .2em 0 #a46522,inset 0 0 0 .12em #ffe59c99}
+.variant.chosen b{color:#ffe38d;text-shadow:0 .08em .1em #032919}
+.variant.chosen:after{content:'✓';position:absolute;top:.55em;right:.6em;width:1.55em;line-height:1.55;text-align:center;background:linear-gradient(#fff2a4,#ffc248);border-radius:50%;color:#754217}
+.setup-option,.setup-difficulty{display:flex;align-items:center;gap:.5em;justify-content:space-between}
+.setup-option{padding:0 .5em;font-size:.96em;height:3.8em}
+.setup-difficulty{border-top:1px solid #c1864955;padding:1.6vh .5em .3em}
+.setup-difficulty b{margin-right:.4em}
+.setup-box .setup-difficulty button,.setup-box button.exchange-switch{flex:1;padding:.37em .25em;border-radius:2em;background:#fffbeb;border:1px solid #dcaa63}
+.setup-box button.exchange-switch{flex:none;min-width:7em}
+.setup-box .setup-difficulty .active,.setup-box .exchange-switch.enabled{color:#ffefb5;background:linear-gradient(#228366,#0c5848);border-color:#0a5641;box-shadow:inset 0 .08em .2em #07372677}
+.setup-box .dialog-actions{margin-top:2.1vh}
+.setup-box .dialog-actions .gold{min-width:10em;font-size:1.36em;padding:.36em 1.5em}
+.sc-guide{position:absolute;z-index:3;left:50%;top:45%;transform:translate(-50%,-50%);width:52vw;text-align:center;background:linear-gradient(#08372adb,#0d503cde);border-radius:1em;border:1px solid #f5d88d80;padding:.75em;line-height:1.6;color:#fff9d8;font-size:min(1.6vw,2.65vh);box-shadow:0 .2em .7em #00251855}
+.sc-guide b{display:block;color:#ffdf84;font-size:1.45em;letter-spacing:.05em}
+.swap-received{display:flex;align-items:center;justify-content:center;gap:.18em;margin-bottom:.4em}
+.sc-guide .mini-tile{width:2.6em;height:3.5em;font-size:inherit}
+.mahjong-scene .mah-hand .tile.missing-suit{outline:.23vw solid #ff9253;outline-offset:-.15vw}
+.mahjong-scene .tile.missing-suit:after{content:'缺';position:absolute;top:0;right:0;font-size:1.23vw;color:white;background:#c23f1b;padding:.05em .25em;border-radius:0 .3em 0 .45em;line-height:1.28}
+.point-result .switch-table{margin-left:1em;border-radius:3em;background:#106453;border:1px solid #ffdc85;padding:.35em 1em;color:#fff5b8;font:inherit;font-size:.9em}
+@media (orientation:portrait){
+ .info-box.setup-box{width:92vw;font-size:min(3.25vw,2.25vh);padding:1.6vh 3vw 2.3vh}
+ .variant-list{grid-template-columns:1fr;gap:.62em}
+ .setup-box button.variant{flex-direction:row;justify-content:flex-start;gap:1.5em;padding:.6em 1.5em}
+ .variant img{width:3.6em;height:4.85em}
+ .variant span{text-align:left}
+ .variant small{font-size:.9em}
+ .setup-difficulty{gap:.28em}
+ .setup-difficulty b{margin-right:.1em}
+ .setup-option{font-size:.87em;padding:0}
+ .sc-guide{width:72vw;font-size:3.15vw;top:46%}
+ .mahjong-scene .tile.missing-suit:after{font-size:1.8vw}
+}
+
+.mahjong-scene .topbar>.game-title{visibility:visible;display:flex;position:absolute;left:max(6.2vw,52px);color:#ffe398}
+@media(orientation:portrait){
+ .mahjong-scene .topbar>.game-title{left:9%;padding:.4vh .85vw;font-size:2.35vw;min-height:3.9vh}
+ .mahjong-scene .table-tools .tag{padding:.45vh 1vw;font-size:2.43vw}
+}
+.info-modal.hu-log{z-index:100;position:fixed}
+.hu-log .info-box{width:min(68vw,100vh);max-height:90vh;text-align:center;font-size:min(1.65vw,2.7vh)}
+.hu-log .ledger-head{margin-bottom:1em}
+.hu-log .ledger-head span{width:4em}
+.hu-log .ledger-head button{border:0;background:none;color:#76350e;font-weight:bold;font-size:1.65em}
+.hu-list{max-height:37vh;overflow:auto;margin:1em auto;touch-action:pan-y;line-height:2.1}
+.hu-line{display:flex;align-items:center;gap:1em;padding:.45em;border-top:1px solid #ad692343}
+.hu-line b{margin-left:auto;color:#af300d}
+.hu-line small{width:1.5em}
+.hu-line .mini-tile{width:2em;height:2.8em;font-size:inherit}
+@media(orientation:portrait){
+ .hu-log .info-box{width:92vw;font-size:3.25vw}
+ .point-result .switch-table{padding:.32em .65em;margin-left:.5em}
+}

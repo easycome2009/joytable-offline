@@ -1,0 +1,53 @@
+/* Tablet layout aligned to the approved card-room concept. */
+.seat{width:clamp(76px,9.5vw,110px);height:clamp(104px,13vw,145px);filter:none;z-index:3}
+.seat:before{display:none}.seat.left{left:2.2%;top:20%}.seat.right{right:2.2%;top:20%}.seat.me{left:2.2%;bottom:3.5%}
+.mahjong-scene .seat.left,.mahjong-scene .seat.right{top:21%}.mahjong-scene .seat.top{top:3%;left:39%}
+.seat .avatar,.seat.right .avatar{left:50%;right:auto;top:0;transform:translateX(-50%);width:clamp(58px,7.5vw,88px);height:clamp(58px,7.5vw,88px);aspect-ratio:1;border:3px solid #ffdfa0;box-shadow:0 3px 0 #84511f,0 5px 8px #160a08a0}
+.seat .avatar-2{background-image:url('avatar-ajie.png');background-size:120% auto;background-position:center}
+.seat.active .avatar{box-shadow:0 0 0 3px #ffda62,0 0 20px #ffe781,0 5px 8px #160a08a0}
+.seat-info,.seat.right .seat-info{position:absolute;left:0;right:auto;top:64%;width:100%;height:auto;display:flex;align-items:center;justify-content:center;gap:1px;padding:0;background:none;border:0;box-shadow:none;text-align:center;font-size:clamp(11px,1.2vw,17px);line-height:1.05}
+.seat-info strong{display:block;max-width:100%;padding:.16em .8em;background:linear-gradient(#6b422d,#352318);border-radius:999px;color:#fff3cf;font-weight:900;text-shadow:0 1px #2c170c}
+.seat-info span{display:block;max-width:100%;margin:0;padding:.14em .6em;background:#49301ee8;border-radius:999px;color:#ffdda3;font-size:.74em;font-weight:800;white-space:nowrap}
+.turn-dot,.seat.right .turn-dot{position:absolute;left:auto;right:-10%;top:30%;width:0;height:0;padding:0;border-top:9px solid transparent;border-bottom:9px solid transparent;border-left:13px solid #ffd15a;border-right:0;border-radius:0;background:none;box-shadow:0 1px 2px #8c4c12;font-size:0}
+.seat.right .turn-dot{left:-10%;right:auto;border-left:0;border-right:13px solid #ffd15a}
+.landlord-badge{top:-12%;right:-12%;font-size:clamp(10px,.9vw,14px)}
+.cards-scene .opponent-cards{top:30%}.cards-scene .cards-left{left:11%}.cards-scene .cards-right{right:11%}
+.cards-scene .bottom-cards{top:10%}.cards-scene .center-area{top:27%;height:28%}.cards-scene .actions{bottom:32%}
+.cards-hand{left:17%;right:4%;bottom:3%;height:24%}.cards-hand .card{width:min(5.6vw,9vh);height:min(9.5vw,16.5vh);margin-left:-1.9vw}
+.cards-hand .card-mark{display:none}
+.mahjong-scene .tile-backs.backs-2{top:18%;left:50%}.mahjong-scene .tile-backs.backs-1,.mahjong-scene .tile-backs.backs-3{top:35%}
+.mah-status{top:27%}.mahjong-scene .discard-area{top:35%;height:30%}.mahjong-scene .mah-actions{bottom:29%;left:18%;right:4%}.mahjong-scene .mah-hand{left:18%;right:3%;bottom:3%;height:19%}
+.mahjong-scene .tile{width:min(5.7vw,9.2vh);height:min(8vw,13vh);flex:0 1 auto;max-width:none;padding:clamp(2px,.45vw,6px) clamp(2px,.35vw,5px) clamp(5px,.8vw,10px);border:0;border-radius:0;background:transparent url('mahjong-blank.png') center/contain no-repeat;box-shadow:none}
+.mahjong-scene .tile.selected{transform:translateY(-2.4vh);filter:drop-shadow(0 0 5px #ffd94e);box-shadow:none}
+.mahjong-scene .mini-tile{padding:3px 3px 5px;background:transparent url('mahjong-blank.png') center/100% 100% no-repeat;border:0;box-shadow:none}
+.tile .wan-number{font-size:clamp(22px,2.6vw,38px);color:#292b24}.tile .wan-suit{font-size:clamp(19px,2.4vw,34px);color:#b92f27}.tile .honor{font-size:clamp(28px,3.2vw,48px)}
+.tile-drawing{width:88%;height:84%}.tile-symbol{display:block;width:90%;height:84%;object-fit:contain}.mini-tile .tile-symbol{width:100%;height:100%;object-fit:contain}
+.white-dragon{width:58%;height:55%;border-width:3px}.mini-tile .white-dragon{border-width:2px}
+.mahjong-scene .melds{bottom:28%}.mahjong-scene .opponent-meld.m2{top:25%;left:40%}
+.mahjong-scene .topbar>.tag{visibility:hidden}
+.mahjong-scene .seat.top .seat-info{left:83%;top:13%;width:110%;align-items:flex-start;text-align:left}
+.mahjong-scene .tile-backs.backs-2{left:45%}.mahjong-scene .tile-backs.backs-1,.mahjong-scene .tile-backs.backs-3{top:27%}
+.mahjong-scene .tile-backs.backs-1{right:10%}.mahjong-scene .tile-backs.backs-3{left:10%}
+
+/* Gentle feedback stays within the established layouts. */
+.sound-hall{position:relative;z-index:2;margin-left:1vw}
+.sound-settings{text-align:center;width:min(80vw,980px)}
+.sound-settings .sound-options{display:flex;justify-content:center;gap:1vw;margin:2vh 0}
+.sound-settings .sound-options .gold{float:none;min-width:0;white-space:nowrap;font-size:clamp(14px,1.85vw,30px);padding-inline:1.4vw}
+.gold,.home,.tag{transition:filter .12s ease,transform .12s ease}
+.gold:active,.home:active,.tag:active{filter:brightness(1.13);transform:scale(.96)}
+.dealing .card{animation:deal-card .5s cubic-bezier(.2,.7,.25,1) both}
+.dealing .tile{animation:deal-tile .5s cubic-bezier(.2,.7,.25,1) both}
+.dealing .card:nth-child(3n),.dealing .tile:nth-child(3n){animation-delay:.05s}
+.dealing .card:nth-child(3n+1),.dealing .tile:nth-child(3n+1){animation-delay:.1s}
+.cards-hand .card.selected{animation:card-lift .17s ease-out}
+.mahjong-scene .tile.selected{animation:tile-lift .17s ease-out}
+.seat.active .avatar{animation:turn-glow 1.8s ease-in-out infinite}
+.result-panel,.info-box{animation:panel-in .24s ease-out both}
+@keyframes deal-card{from{opacity:0;transform:translateY(-3vh) rotate(var(--tilt,0deg)) scale(.92)}to{opacity:1;transform:translateY(0) rotate(var(--tilt,0deg)) scale(1)}}
+@keyframes deal-tile{from{opacity:0;transform:translateY(-3vh) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes card-lift{from{transform:translateY(0) rotate(var(--tilt,0deg))}to{transform:translateY(-2.2vh) rotate(var(--tilt,0deg))}}
+@keyframes tile-lift{from{transform:translateY(0)}to{transform:translateY(-2.4vh)}}
+@keyframes turn-glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.16)}}
+@keyframes panel-in{from{opacity:0;transform:translateY(1.5vh) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

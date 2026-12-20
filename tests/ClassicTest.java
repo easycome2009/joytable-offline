@@ -1,0 +1,2 @@
+import com.songjian.xiangqi.*;
+public class ClassicTest{public static void main(String[]args){int steps=0;for(int i=0;i<PuzzleBank.NAMES.length;i++){Engine e=new Engine();e.puzzle(i);for(int[]m:PuzzleBank.solution(i)){if(!e.move(m[0],m[1]))throw new AssertionError("Illegal move in "+i);steps++;}if(e.turn!=-1||!e.check(-1)||!e.moves(-1).isEmpty())throw new AssertionError("Not checkmate "+i);}System.out.println("PASS: "+PuzzleBank.NAMES.length+" classic positions, "+steps+" legal solution moves, all finish in black checkmate");}}
