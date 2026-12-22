@@ -57,9 +57,11 @@ ui.CardGame.Landlord=class extends ui.CardGame.Landlord{
 const plan=ui.CardStrategy.hints;
 ui.CardStrategy.hints=s=>{plans++;return plan(s);};
 scenario=[[4,4,5,9,12],[3]];ui.startCards();
+assert(app.innerHTML.includes('from-right')&&app.innerHTML.includes('阿杰出牌'));
 const picks=[];
 for(let i=0;i<5;i++){
   ui.hintCards();
+  assert(app.innerHTML.includes('from-right')&&app.innerHTML.includes('阿杰出牌'));
   assert(app.innerHTML.includes((i%4+1)+'/4 单张')&&app.innerHTML.includes('换一手'));
   picks.push(app.innerHTML.match(/class="card [^"]*selected"[^>]*chooseCard\('([^']+)'/)[1]);
 }
@@ -67,13 +69,16 @@ assert.equal(plans,1);assert.equal(new Set(picks.slice(0,4)).size,4);
 assert.equal(picks[0],picks[4]);assert.equal(active.history.length,0);
 ui.chooseCard(picks[0]);assert(!app.innerHTML.includes('换一手'));
 ui.hintCards();ui.hintCards();ui.passCards();assert(!active.hint);
+assert(app.innerHTML.includes('from-right')&&app.innerHTML.includes('阿杰出牌'));
 active.pass(1);active.hands[2]=[{r:3,id:'3-1'},{r:8,id:'8-0'},{r:9,id:'9-1'}];
 active.play(2,active.hands[2].slice(0,1));ui.hintCards();
 assert.equal(active.hint.index,0);
 scenario=[[4,4,6,6,9],[3,3],2,4,8,1];ui.startCards();ui.hintCards();
+assert(app.innerHTML.includes('from-left')&&app.innerHTML.includes('小晴出牌'));
 assert(app.innerHTML.includes('建议不出'));assert(!app.innerHTML.includes(' selected"'));
 ui.hintCards();assert(app.innerHTML.includes('2/3 对子'));assert.equal(active.history.length,0);
 ui.playCards();assert.equal(active.history.length,1);assert(!active.hint);
+assert(app.innerHTML.includes('from-me')&&app.innerHTML.includes('我出牌'));
 ui.hintCards();assert(!active.hint);
 
 let seed=231617,turns=0;

@@ -30,6 +30,7 @@ const reminders=()=>audio.played.filter(c=>c.includes('wait')).length;
 advance(14);assert.equal(reminders(),0);modal=true;advance(8);modal=false;
 context.pausePrompts(true);advance(5);context.pausePrompts(false);assert.equal(reminders(),0);
 advance(1);assert.equal(reminders(),1);advance(25);assert.equal(reminders(),2);advance(80);assert.equal(reminders(),2);
+assert.deepEqual(audio.played.filter(c=>c.includes('wait')).map(c=>c.split(':')[0]),['1','1']);
 context.goHome();advance(30);assert.equal(reminders(),2);
 console.log('PASS: 15/40 second reminders, pause, limit and cancellation');
 

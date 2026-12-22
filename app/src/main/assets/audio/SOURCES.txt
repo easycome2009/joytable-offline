@@ -20,3 +20,9 @@ in the lobby and during chess.
 Vivian and Serena presets), generated locally and edited for this project.
 See tools/table_voices.py and tools/master_calls.py. No voice cloning samples,
 models, references or external game recordings are included in the APK.
+
+1.9.3: Each seat uses a fixed Qwen3-TTS CustomVoice speaker. The local
+player uses Dylan, Xiaoqing uses Vivian (including J and Q), Ajie uses
+Ryan and Lao Zhou uses Uncle_Fu. All playback uses the original pitch.
+Run tools/table_voices.py with --seats and then --retake for the
+additional speakers before running tools/master_calls.py.

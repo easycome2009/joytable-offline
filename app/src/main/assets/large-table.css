@@ -214,3 +214,35 @@
  .cards-scene .card.joker .court b{font-size:3.2vw}
  .cards-scene .cards-hand .card.joker .court b{font-size:3.6vw}
 }
+
+/* Anchor the trick to its owner. The turn clock stays centered even on a pass. */
+.cards-scene .center-area{justify-content:flex-start}
+.cards-scene .played-by{position:absolute;top:7vh;display:flex;flex-direction:column;gap:.7vh}
+.played-by.from-left{left:0;align-items:flex-start}
+.played-by.from-right{right:0;align-items:flex-end}
+.cards-scene .from-me{top:19vh;left:50%;transform:translateX(-50%);align-items:center}
+.play-owner{
+  display:inline-flex;align-items:center;gap:.42em;white-space:nowrap;
+  background:linear-gradient(#784327,#482410);border:1px solid #edc578;
+  color:#ffebaa;font-weight:800;font-size:1.43vw;line-height:1.25;
+  padding:.12em .73em;border-radius:2em;box-shadow:0 2px 3px #001e1970;
+}
+.from-left .play-owner:before,.from-right .play-owner:after,.from-me .play-owner:after{
+  content:'';border:.35em solid transparent;border-right:.5em solid #ffd164;border-left:0;
+}
+.from-right .play-owner:after{transform:rotate(180deg)}
+.from-me .play-owner:after{transform:rotate(-90deg)}
+@media(orientation:landscape){
+ .cards-scene .played-by .play-row{width:max-content}
+ .cards-scene .played-by .play-row.crowded .card-corner{width:min(100%,calc(5.9vw + var(--overlap) - .1vw))}
+ .cards-scene .played-by .play-row.crowded .card-corner b{font-size:min(2.62vw,calc(5.9vw + var(--overlap)))}
+}
+@media(orientation:portrait){
+ .cards-scene .played-by{top:7.5vh}
+ .cards-scene .played-by.from-me{top:14vh}
+ .play-owner{font-size:2.8vw}
+ .cards-scene .played-by .play-row{width:max-content;max-width:80vw;min-height:0}
+ .cards-scene .played-by .play-row .card{width:8vw;height:12vw}
+ .cards-scene .from-left .play-row{justify-content:flex-start}
+ .cards-scene .from-right .play-row{justify-content:flex-end}
+}

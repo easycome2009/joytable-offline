@@ -19,6 +19,8 @@ import java.util.Set;
 /** All mutations, including load callbacks and JS bridge calls, run on the UI thread. */
 public final class AppAudio {
     private static AppAudio instance;
+    // Seat identities remain fixed across bids, roles, reminders and games.
+    private static final String[] VOICE_BANKS={"m_", "f_", "j_", "z_"}; // 我、小晴、阿杰、老周
     public static synchronized AppAudio get(Context context) {
         if (instance == null) instance = new AppAudio(context.getApplicationContext());
         return instance;
@@ -91,7 +93,6 @@ public final class AppAudio {
     public void setVoiceEnabled(boolean enabled){
         preferences.edit().putBoolean("voice",enabled).apply();
         resetVoice();
-        if(enabled) say(0,"bid3");
     }
     public void scene(String scene){
         stopEffects();
@@ -128,7 +129,8 @@ public final class AppAudio {
     public void say(int player,String cue){
         if(!foreground || !effectsEnabled() || !voiceEnabled() || !hasFocus) return;
         if(cue==null || !cue.matches("[A-Za-z0-9]{1,14}")) return;
-        String key=(player==1?"f_":"m_")+cue;
+        if(player<0 || player>=VOICE_BANKS.length)return;
+        String key=VOICE_BANKS[player]+cue;
         int id=load("v_"+key,"audio/voices/"+key+".wav");
         if(id==0)return;
         boolean nudging=cue.startsWith("wait");
@@ -136,9 +138,8 @@ public final class AppAudio {
         reminder=nudging;
         long now=SystemClock.uptimeMillis(), at=Math.max(now+45,nextVoice);
         nextVoice=at+(nudging?0:cue.startsWith("plane")||cue.startsWith("four")?820:720);
-        float rate=player==3?.975f:player==2?1.045f:1f;
         int token=generation;
-        speech.postAtTime(()->emit(id,1f,rate,true,token,0),at);
+        speech.postAtTime(()->emit(id,1f,1f,true,token,0),at);
     }
     private void emit(int id,float volume,float rate,boolean spoken,int token,int attempts){
         if(!foreground || token!=generation || !effectsEnabled() || !hasFocus || (spoken&&!voiceEnabled()))return;

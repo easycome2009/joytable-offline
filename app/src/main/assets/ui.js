@@ -23,7 +23,9 @@
     }
     if(reminders<2 && age>=(reminders===0?15:40)){
       const n=reminderIndex++%3;
-      say(n===1?2:1,'wait'+n);reminders++;
+      // One speaker for the whole wait, even when the reminder line changes.
+      const speaker=mode==='cards'&&game.lastPlayer===2?2:1;
+      say(speaker,'wait'+n);reminders++;
     }
   }
   if(window.setInterval)window.setInterval(tick,250);
@@ -260,7 +262,11 @@
     const hand=g.hands[0].slice().reverse(),dealing=animateDeal;animateDeal=false;
     const clock=watch(!g.done&&bid&&g.bidTurn===0?'bid':!g.done&&g.phase==='play'&&g.turn===0?'play':'');
     const overlap=(n,width,available)=>Math.min(0,(available-width)/Math.max(1,n-1)-width)+'vw';
-    app.innerHTML=`<div class="scene cards-scene">${top('欢乐斗地主',g.highBid?'底分 '+g.highBid+' · '+g.multiplier+' 倍':'叫地主')}${seat(1,'left',bid?(g.messages[1]||'等待叫分'):sub(1),(bid?g.bidTurn:g.turn)===1)}${seat(2,'right',bid?(g.messages[2]||'等待叫分'):sub(2),(bid?g.bidTurn:g.turn)===2)}${seat(0,'me',bid?(g.messages[0]||'等待叫分'):sub(0),(bid?g.bidTurn:g.turn)===0)}<div class="opponent-cards cards-left"><i class="backcard"></i><i class="backcard"></i></div><div class="opponent-cards cards-right"><i class="backcard"></i><i class="backcard"></i></div><div class="bottom-cards">${bottom}</div><div class="center-area"><div class="center-message">${!g.hint&&g.last&&g.lastPlayer!==null?names[g.lastPlayer]+' 出牌 · ':''}${status}${clock}</div><div class="play-row${g.lastCards&&g.lastCards.length>10?' crowded':''}" style="--overlap:${overlap(g.lastCards?g.lastCards.length:0,5.9,63)}">${last}</div></div><div class="actions">${actions}</div><div class="hand cards-hand ${dealing?'dealing':''}" style="--overlap:${overlap(hand.length,8.2,85)};--pv:${overlap(hand.length,12.5,96)}">${hand.map((c,i,a)=>card(c,true,i,a.length)).join('')}</div>${g.done?finish(won?'恭喜获胜！':'再接再厉',names[g.winner]+'先出完牌 · '+summary(g),'startCards()'):''}</div>`;
+    app.innerHTML=`<div class="scene cards-scene">${top('欢乐斗地主',g.highBid?'底分 '+g.highBid+' · '+g.multiplier+' 倍':'叫地主')}${seat(1,'left',bid?(g.messages[1]||'等待叫分'):sub(1),(bid?g.bidTurn:g.turn)===1)}${seat(2,'right',bid?(g.messages[2]||'等待叫分'):sub(2),(bid?g.bidTurn:g.turn)===2)}${seat(0,'me',bid?(g.messages[0]||'等待叫分'):sub(0),(bid?g.bidTurn:g.turn)===0)}<div class="opponent-cards cards-left"><i class="backcard"></i><i class="backcard"></i></div><div class="opponent-cards cards-right"><i class="backcard"></i><i class="backcard"></i></div><div class="bottom-cards">${bottom}</div><div class="center-area"><div class="center-message">${status}${clock}</div>
+      ${last?`<div class="played-by from-${['me','left','right'][g.lastPlayer]}">
+        <span class="play-owner">${names[g.lastPlayer]}出牌</span>
+        <div class="play-row${g.lastCards.length>9?' crowded':''}" style="--overlap:${overlap(g.lastCards.length,5.9,g.lastPlayer===0?62:53)}">${last}</div>
+      </div>`:''}</div><div class="actions">${actions}</div><div class="hand cards-hand ${dealing?'dealing':''}" style="--overlap:${overlap(hand.length,8.2,85)};--pv:${overlap(hand.length,12.5,96)}">${hand.map((c,i,a)=>card(c,true,i,a.length)).join('')}</div>${g.done?finish(won?'恭喜获胜！':'再接再厉',names[g.winner]+'先出完牌 · '+summary(g),'startCards()'):''}</div>`;
   }
   const chars=['一','二','三','四','五','六','七','八','九'];
   function tileParts(t){if(t<9)return [chars[t],'万','red'];if(t<18)return [chars[t-9],'筒',''];if(t<27)return [chars[t-18],'条','green'];return [['东','南','西','北','中','發','白'][t-27],'',t===31?'red':t===32?'green':''];}

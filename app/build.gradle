@@ -18,8 +18,8 @@ android {
             cmake { arguments '-DANDROID_STL=c++_static' }
         }
         targetSdk 28
-        versionCode 13
-        versionName '1.9.2'
+        versionCode 14
+        versionName '1.9.3'
     }
     aaptOptions { noCompress 'ogg', 'wav', 'pt' }
 }

@@ -18,6 +18,8 @@ for n,r in enumerate("三 四 五 六 七 八 九 十 勾 圈 凯 尖 二 小王
 for i,name in enumerate([a+b for b in '万筒条' for a in '一二三四五六七八九']+'东风 南风 西风 北风 红中 发财 白板'.split()):
     calls['mj'+str(i)]=name+'！'
 def direction(sex,key):
+    if sex.startswith('j'):return '用标准普通话，年轻阳光的男声，清亮自信，和朋友打牌。咬字清晰，短促有力，不拖音。'
+    if sex.startswith('z'):return '标准普通话，浑厚沉稳的中年男声，轻松地和朋友打麻将，清晰干脆地报牌。'
     if sex.startswith('pick'):return '普通话女青年，干脆利落地报牌，发音标准，清亮自然。'
     if sex=='new':return '成熟甜美的年轻女性，用自然平常说话的声音，标准普通话，带着笑意，清楚轻快地报出牌名。'
     start=('温暖清亮的年轻女声，有亲和力，带笑意，音调自然，不要尖细。' if sex=='f' else '爽朗自然的男声，像朋友在牌桌边聊天。')
@@ -36,6 +38,22 @@ def produce(batch,limit):
             non_streaming_mode=True,max_new_tokens=limit,temperature=.69,subtalker_temperature=.74)
     for (sex,k,v),y in zip(batch,ys):sf.write(str(out/(sex+'_'+k+'.wav')),y,sr)
     print(batch[0],len(batch),round(time.time()-b,1),flush=True)
+if '--retake' in sys.argv:
+    torch.manual_seed(612)
+    for s,v,keys in [('j','Ryan','pair4 pair6 pair9 four2 four22 single16 single17 mj9 mj12 mj30 mj31'),
+                     ('z','Uncle_Fu','mj4 mj13 mj15 mj17 mj27 mj28 mj29 mj31 gang chi')]:
+        for i in (1,2):
+            for k in keys.split():calls[k]=calls[k].rstrip('！。')+('。' if i==1 else '！')
+            produce([(s+str(i),k,v) for k in keys.split()],32)
+    sys.exit()
+if '--seats' in sys.argv:
+    for s,v in [('j','Ryan'),('z','Uncle_Fu')]:
+        todo=[(s,k,v) for k in calls if not (out/(s+'_'+k+'.wav')).exists()
+              and (s=='j' or k.startswith(('mj','wait')) or k in ('chi','peng','gang','hu','zimo','draw'))]
+        for suffix,limit in [(True,62),(False,32)]:
+            batch=[row for row in todo if row[1].startswith('wait')==suffix]
+            for i in range(0,len(batch),12):produce(batch[i:i+12],limit)
+    sys.exit()
 if '--pick' in sys.argv:
     torch.manual_seed(801)
     calls.update(gang='杠牌！',check='将军！',mj16='八筒！',mj22='五条！',mj30='北风！',mj32='发财！')
