@@ -207,7 +207,20 @@
   window.playCards=function(){const picked=game.hands[0].filter(c=>selected.has(c.id)),err=game.play(0,picked);if(err){notify(err);return;}announcePlay(0);selected.clear();hintAt=0;drawCards();advanceCards();};
   window.passCards=function(){const err=game.pass(0);if(err){notify(err);return;}say(0,'pass');selected.clear();drawCards();advanceCards();};
   window.hintCards=function(){const opts=CardGame.candidates(game.hands[0],game.last);if(!opts.length){notify('没有能出的牌，请选择不出');return;}sound('select');selected=new Set(opts[hintAt++%opts.length].cards.map(c=>c.id));drawCards();};
-  function advanceCards(){if(mode!=='cards'||game.done)return;if(game.phase==='redeal'){notify('无人叫地主，重新发牌');schedule(startCards,900);return;}if(game.phase==='bid'&&game.bidTurn!==0){schedule(()=>{const p=game.bidTurn;game.autoBid(p);say(p,'bid'+(game.highBidder===p?game.highBid:0));drawCards();advanceCards();},820);}else if(game.phase==='play'&&game.turn!==0){schedule(()=>{const p=game.turn,n=game.hands[p].length;game.auto(p);if(game.hands[p].length<n)announcePlay(p);else say(p,p===1?'skip':'pass');drawCards();advanceCards();},840);}}
+  function advanceCards(){
+    if(mode!=='cards'||game.done)return;
+    if(game.phase==='redeal'){notify('无人叫地主，重新发牌');schedule(startCards,900);return;}
+    if(game.phase==='bid'&&game.bidTurn!==0){schedule(()=>{const p=game.bidTurn;game.autoBid(p);say(p,'bid'+(game.highBidder===p?game.highBid:0));drawCards();advanceCards();},820);}
+    else if(game.phase==='play'&&game.turn!==0){schedule(()=>{const p=game.turn,n=game.hands[p].length;game.auto(p);if(game.hands[p].length<n)announcePlay(p);else say(p,p===1?'skip':'pass');drawCards();advanceCards();},840);}
+    else if(game.phase==='play'&&game.turn===0&&game.last&&CardGame.candidates(game.hands[0],game.last).length===0){
+      const current=game, target=game.last;
+      notify('没有能出的牌，自动跳过');
+      schedule(()=>{
+        if(game!==current||game.done||game.phase!=='play'||game.turn!==0||game.last!==target)return;
+        passCards();
+      },650);
+    }
+  }
   function drawCards(){const g=game,bid=g.phase==='bid', opening=g.phase==='play'&&!g.lastCards&&!g.done;
     const status=opening?(g.landlord===0?'你是地主 · 请先出牌':names[g.landlord]+'是地主 · 先出牌'):bid?(g.bidTurn===0?'轮到你叫地主':names[g.bidTurn]+'正在叫地主'):g.done?'本局结束':g.turn===0?'轮到你出牌':names[g.turn]+'正在思考';
     let actions='';if(bid&&g.bidTurn===0){actions=button('不叫','bid(0)')+[1,2,3].filter(n=>n>g.highBid).map(n=>button(n+' 分',`bid(${n})`,'primary')).join('');}

@@ -132,8 +132,31 @@
     if(whole&&beats(whole,target))return hand;
     if(player===landlord)return;
     const mate=3-player-landlord, next=(player+1)%3;
+    // When the landlord has already passed, passing gives our partner the
+    // next lead. This applies even when the partner has several cards left.
+    if(target&&owner===mate&&next===mate)return null;
+    if(target&&owner===mate&&sizes[mate]<=2){
+      // Do not break the partner's chance to finish when the landlord cannot
+      // go out in a single reply. A reply of another shape is only a bomb.
+      const lordCanFinish=sizes[landlord]===target.n||sizes[landlord]===4||sizes[landlord]===2;
+      if(!lordCanFinish)return null;
+      if(!candidates(publicPool(s),target).length)return null;
+    }
+    if(!target&&sizes[mate]===2&&next===mate&&s.history){
+      // A previous pair is public evidence, not proof, that a pair feed may
+      // help. Only split a pair or triple and never break a four-card bomb.
+      let last=null;
+      for(let i=s.history.length-1;i>=0;i--){
+        if((landlord+i)%3===mate&&s.history[i]){last=s.history[i];break;}
+      }
+      if(last&&last.rule.type==='pair'){
+        const mine=counts(hand),available=counts(publicPool(s).filter(c=>!s.bottom.some(b=>b.id===c.id)));
+        const pairs=candidates(hand,null).filter(m=>m.rule.type==='pair'&&mine[m.rule.rank]<4&&
+          available.some((n,r)=>r>m.rule.rank&&n>=2));
+        if(pairs.length)return pairs.sort((a,b)=>a.rule.rank-b.rule.rank)[0].cards;
+      }
+    }
     if(sizes[mate]!==1)return;
-    if(target&&owner===mate&&next===mate)return null; // landlord already passed
     const pool=publicPool(s);
     const exposed=new Set(s.bottom.map(c=>c.id));
     const bound=s.singleCeiling?s.singleCeiling[mate]:17;

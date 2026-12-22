@@ -57,5 +57,26 @@ for(let level=0;level<5;level++)for(let lord=0;lord<3;lord++){
     for(const p of [lord,second])g.hands[p]=new Proxy(g.hands[p],{get(a,k){if(k==='length')return a.length;throw Error('read opponent '+k);}});
     step(g);assert.equal(g.last.rank,3);runs++;
   }
+  // A teammate retains the lead when the landlord already passed, even
+  // before the teammate is down to their last card.
+  {
+    const g=setup(pack,[5,5,8,10],[3,3,6,7,9],second);
+    g.play(second,g.hands[second].slice(0,2));g.pass(lord);step(g);
+    assert.equal(g.last,null);assert.equal(g.turn,second);runs++;
+  }
+  // If a teammate is nearly out and the landlord cannot finish in one move,
+  // passing preserves their opportunity and avoids wasting a high card.
+  {
+    const g=setup([5,9,13],[4,7,9],[6,8,12],first);
+    g.play(first,g.hands[first].slice(0,1));step(g);
+    assert.equal(g.lastPlayer,first);assert.equal(g.hands[second].length,3);runs++;
+  }
+  // A teammate with two cards who most recently played a pair gets a low
+  // pair when seated immediately after the acting farmer.
+  {
+    const g=setup(pack,[3,3,5,7,9,10],[7,7],first);
+    g.history=[null,null,{rule:{type:'pair'},cards:[]}];step(g);
+    assert.equal(g.last.type,'pair');assert.equal(g.last.rank,3);finish(g,second);
+  }
 }
 console.log('PASS:',runs,'cooperation cases across five levels and all landlord positions');
