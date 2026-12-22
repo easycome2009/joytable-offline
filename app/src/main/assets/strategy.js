@@ -105,7 +105,7 @@
         if((seat===s.landlord)===(s.player===s.landlord))continue;
         const isLord=seat===s.landlord;
         const held=(r,k)=>chance(available[r],k-(isLord?known[r]:0),s.sizes[seat]-(isLord?fixedCount:0));
-        let odds=1-held(16,1)*held(17,1);
+        let odds=s.sizes[seat]<2?1:1-held(16,1)*held(17,1);
         for(let r=3;r<=15;r++)if(rule.type!=='bomb'||r>rule.rank)odds*=1-held(r,4);
         if(rule.type!=='bomb'&&s.sizes[seat]>=rule.n){
           const k=rule.type==='single'||rule.type==='straight'?1:
@@ -124,12 +124,47 @@
       risks.set(id,1-safe);return 1-safe;
     };
   }
-  // A farmer on one card has a different objective from a player shedding
-  // loose cards. undefined delegates to the ordinary policy; null means pass.
+  // Before yielding to a teammate or trusting a model, check whether the
+  // next opponent could finish on this single/pair. A passed single is a
+  // clue, not a guarantee. Only publicly known cards can rule out a reply.
+  function blockFinish(s){
+    const {player,landlord,target,sizes,hand,owner}=s,next=(player+1)%3;
+    if(!target||(next===landlord)===(player===landlord))return;
+    const n=sizes[next];
+    if(!((n===1&&target.type==='single')||(n===2&&target.type==='pair')))return;
+    const pool=publicPool(s);
+    const fixed=pool.filter(c=>s.bottom.some(b=>b.id===c.id));
+    const stock=counts(pool);
+    // A known remaining bottom card also fixes the only possible pair rank.
+    if(next===landlord&&fixed.length){
+      for(let r=3;r<=17;r++)if(fixed.some(c=>c.r!==r))stock[r]=0;
+    }
+    let ceiling=17;
+    while(ceiling>target.rank&&stock[ceiling]<n)ceiling--;
+    if(ceiling<=target.rank)return owner!==landlord&&player!==landlord?null:undefined;
+    const replies=candidates(hand,target),normal=replies.filter(m=>!bomb(m.rule));
+    const mine=counts(hand);
+    const intact=m=>mine[m.rule.rank]!==4&&!(m.rule.rank>=16&&mine[16]&&mine[17]);
+    const safe=normal.filter(m=>m.rule.rank>=ceiling);
+    if(safe.length)return (safe.find(intact)||safe[0]).cards;
+    const power=replies.find(m=>bomb(m.rule));
+    // When the last cards are exposed, don't knowingly lose by saving a bomb.
+    if(power&&next===landlord&&fixed.length===n)return power.cards;
+    // Don't split an intact bomb to make a reply that can still lose.
+    const best=normal.filter(intact).pop();
+    if(best)return best.cards;
+    return power?power.cards:null;
+  }
+  // undefined delegates to the ordinary policy; null means pass.
   function cooperate(s){
     const {hand,player,landlord,owner,target,sizes}=s;
     const whole=classify(hand);
     if(whole&&beats(whole,target))return hand;
+    // Lock the lead with a rocket when the remaining cards go out together.
+    if(hand.some(c=>c.r===16)&&hand.some(c=>c.r===17)&&classify(hand.filter(c=>c.r<16))
+       &&(!target||target.type!=='rocket'))return hand.filter(c=>c.r>=16);
+    const block=blockFinish(s);
+    if(block!==undefined)return block;
     if(player===landlord)return;
     const mate=3-player-landlord, next=(player+1)%3;
     // When the landlord has already passed, passing gives our partner the
@@ -173,8 +208,6 @@
       const noBomb=!(stock[16]&&stock[17])&&!stock.includes(4);
       // Secure the last two tricks if the opponent has no possible counter.
       if(noBomb&&!pool.some(c=>c.r>high.r)&&classify(hand.filter(c=>c!==high)))return [high];
-      if(hand.some(c=>c.r===16)&&hand.some(c=>c.r===17)&&classify(hand.filter(c=>c.r<16)))
-        return hand.filter(c=>c.r>=16);
       if(sizes[landlord]===1&&(!direct||chance(low.r)<.5)){
         // Never lead a small single through a landlord who can go out first.
         const groups=candidates(hand,null).filter(m=>m.rule.type!=='single');
@@ -234,7 +267,7 @@
   function choose(s){
     const support=cooperate(s);
     if(support!==undefined)return support;
-    const {hand,player:p,landlord:lord,owner,target,sizes}=s;
+    const {hand,target,sizes}=s;
     if(target&&target.type==='rocket')return null;
     const all=candidates(hand,null), moves=target?all.filter(m=>beats(m.rule,target)):all;
     if(!moves.length)return null;
@@ -248,6 +281,12 @@
       const ranked=[selected,...legal.filter((_,i)=>i!==pick)].map(m=>m||{cards:null});
       return endgame(s,publicPool(s),ranked);
     }
+    const options=rankMoves(s,all,moves);
+    return bestMove(s,options);
+  }
+
+  function rankMoves(s,all,moves){
+    const {hand,player:p,landlord:lord,owner,target,sizes}=s;
     const plan=planner(hand,all), mine=counts(hand),pool=publicPool(s),unseen=counts(pool);
     const next=(p+1)%3,after=(p+2)%3,partner=p===lord?-1:3-lord-p;
     const covering=target&&owner===partner;
@@ -263,13 +302,15 @@
     }
     for(const m of moves){
       const r=m.rule,rest=plan(m),power=bomb(r);
+      let splitPower=false;
       let score=-rest-r.rank*.72+(r.n>2?3:0);
       // Preserve control cards and avoid breaking triples and bombs for wings.
       if(power)score-=danger<=2?4:22;
       for(const [rank,n] of m.used){
         if(n<mine[rank])score-=mine[rank]===4?32:mine[rank]===3?6:2;
-        if(rank>=15&&rank!==r.rank)score-=rank===15?5:10;
-        if(rank>=16&&mine[16]&&mine[17]&&r.type!=='rocket')score-=25;
+        if(rank>=15&&rank!==r.rank)score-=n*(rank===15?13:20);
+        if(n<mine[rank]&&mine[rank]===4)splitPower=true;
+        if(rank>=16&&mine[16]&&mine[17]&&r.type!=='rocket'){score-=25;splitPower=true;}
       }
       if(covering){
         score-=owner===next?34:12;
@@ -293,7 +334,7 @@
           m.remainder=classify(hand.filter(c=>!removed.has(c.id)));
         }
         if(m.remainder){
-          if(r.type==='rocket'||(r.type==='bomb'&&!(unseen[16]&&unseen[17])&&!unseen.slice(r.rank+1).includes(4)))return m.cards;
+          if(r.type==='rocket'||(r.type==='bomb'&&!(unseen[16]&&unseen[17])&&!unseen.slice(r.rank+1).includes(4)))score+=1000;
           score+=12;
           if(pool.length<=12 && !candidates(pool,r).length)score+=110;
           else if(power)score+=40;
@@ -319,12 +360,43 @@
         if(!target&&canFeed&&r.n===sizes[next])score+=20-1.2*r.rank;
         if(power&&!m.remainder&&danger>4)score-=6;
       }
-      options.push({cards:m.cards,rule:r,score});
+      options.push({cards:m.cards,rule:r,score,splitPower,remainder:m.remainder});
     }
     options.sort((a,b)=>b.score-a.score);
-    if(s.level===4&&options.length>1&&hand.length+pool.length<=13)
-      return endgame(s,pool,options);
+    return options;
+  }
+  function bestMove(s,options){
+    if(s.level===4&&options.length>1&&s.sizes.reduce((a,b)=>a+b,0)<=13)
+      return endgame(s,publicPool(s),options);
     return options[0].cards;
+  }
+
+  // One plan per turn, independent of the opponent difficulty. A hint never
+  // executes a move. Every legal rank combination remains reachable.
+  function hints(state){
+    const s={...state,level:4},all=candidates(s.hand,null);
+    const moves=s.target?all.filter(m=>beats(m.rule,s.target)):all;
+    if(!moves.length)return [];
+    const options=rankMoves(s,all,moves);
+    const support=cooperate(s);
+    const pick=support===undefined?bestMove(s,options):support;
+    const key=cards=>cards?cards.map(c=>c.r).sort((a,b)=>a-b).join(','):'pass';
+    const top=key(pick),first=options.find(m=>key(m.cards)===top);
+    const result=[first],others=[],seen=new Set();
+    // Show different lead shapes before minor variations in kickers.
+    // For replies, vary the main rank before changing just the wings.
+    const family=m=>m.rule.type+(s.target?':'+m.rule.rank:'');
+    if(first.cards)seen.add(family(first));
+    for(const m of options){
+      if(m===first||!m.cards)continue;
+      const group=family(m);
+      if(!seen.has(group)&&!m.splitPower&&!bomb(m.rule)){
+        seen.add(group);result.push(m);
+      }else others.push(m);
+    }
+    others.sort((a,b)=>Number(a.splitPower)-Number(b.splitPower)||
+      Number(bomb(a.rule))-Number(bomb(b.rule))||b.score-a.score);
+    return result.concat(others);
   }
 
   // Late game: try plausible distributions of the unseen cards. The landlord
@@ -424,5 +496,5 @@
       search(full^maskFor(m.cards),(p+1)%3,p,m.rule):
       search(full,(p+1)%3,owner,target);
   }
-  root.CardStrategy={bid,choose,cooperate,packet};
+  root.CardStrategy={bid,choose,cooperate,hints,packet};
 })(typeof globalThis!=='undefined'?globalThis:this);

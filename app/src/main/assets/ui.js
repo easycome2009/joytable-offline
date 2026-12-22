@@ -1,6 +1,6 @@
 (function(){
   const app=document.getElementById('app'), toast=document.getElementById('toast');
-  let meldPause=false, game=null, mode='hall', selected=new Set(), selectedTile=-1, epoch=0, hintAt=0, toastTimer, animateDeal=false, resultPlayed=false;
+  let meldPause=false, game=null, mode='hall', selected=new Set(), selectedTile=-1, epoch=0, toastTimer, animateDeal=false, resultPlayed=false;
   let musicOn=window.NativeGame?NativeGame.isMusicEnabled():true, effectsOn=window.NativeGame?NativeGame.isEffectsEnabled():true;
   let voiceOn=!window.NativeGame||!NativeGame.isVoiceEnabled||NativeGame.isVoiceEnabled();
   let waiting='',elapsed=0,reminders=0,reminderIndex=0,prevTick=0,appPaused=false;
@@ -89,7 +89,7 @@
   window.openChess=function(){if(window.NativeGame)NativeGame.openChess();else notify('象棋需要在 Android 应用中打开');};
   function top(title,detail){return `<div class="topbar"><button class="home" aria-label="返回大厅" onclick="confirmHome()">⌂</button>${game.variant?`<button class="tag game-title" onclick="openTableLog()">${title} · 明细 ›</button>`:`<div class="tag game-title">${title}</div>`}<div class="table-tools"><button class="tag" onclick="rotateTable()">旋转</button> <button class="tag difficulty" onclick="difficulty()">难度 · ${levels[game.level]}</button> <button class="tag" onclick="soundSettings()">♫ 声音</button> <button class="tag" onclick="showRules()">玩法说明</button> <span class="tag">${detail}</span></div></div>`;}
   window.confirmHome=function(){if(!game||game.done){goHome();return;}const d=document.createElement('div');d.className='info-modal';d.innerHTML=`<div class="info-box confirm-box"><h2>返回游戏大厅？</h2><p>当前对局将结束，确定要返回吗？</p><div class="dialog-actions"><button class="gold" onclick="this.closest('.info-modal').remove()">继续对局</button><button class="gold primary" onclick="goHome()">返回大厅</button></div></div>`;app.appendChild(d);};
-  window.showRules=function(){const content=game.variant?scRules(game):mode==='cards'?'随机一人先叫分，轮流叫 1～3 分，最高分为地主，拿走三张底牌并先出牌。三人都不叫则重新发牌。地主独自对抗两名农民，先出完手牌的一方获胜。支持单张、对子、三张、三带一/一对、顺子、连对、飞机、四带二、炸弹和王炸。炸弹大于普通牌型，王炸最大；炸弹和王炸使积分翻倍。':'使用 136 张牌：万、筒、条和东南西北中发白，不含花牌。下家可吃，任意玩家可碰、杠或胡；胡牌优先，其次碰杠，再次吃。支持自摸、点炮、暗杠、补杠和七对；有副露时按四组面子加一对将牌判胡。自摸三家各付 1 分，点炮者付 3 分，流局不计分。为了轻松休闲，本玩法不设番种、起胡限制与抢杠胡。'; const d=document.createElement('div');d.className='info-modal';d.innerHTML=`<div class="info-box"><button class="gold" onclick="this.closest('.info-modal').remove()">知道了</button><h2>玩法说明</h2><p>${content}</p><p>电脑对手和全部规则都在本机运行。</p></div>`;app.appendChild(d);};
+  window.showRules=function(){const content=game.variant?scRules(game):mode==='cards'?'随机一人先叫分，轮流叫 1～3 分，最高分为地主，拿走三张底牌并先出牌。三人都不叫则重新发牌。地主独自对抗两名农民，先出完手牌的一方获胜。支持单张、对子、三张、三带一/一对、顺子、连对、飞机、四带二、炸弹和王炸。炸弹大于普通牌型，王炸最大；炸弹和王炸使积分翻倍。点「提示」看首选，再点「换一手」循环查看其他打法。选好后点「出牌」或「不出」。':'使用 136 张牌：万、筒、条和东南西北中发白，不含花牌。下家可吃，任意玩家可碰、杠或胡；胡牌优先，其次碰杠，再次吃。支持自摸、点炮、暗杠、补杠和七对；有副露时按四组面子加一对将牌判胡。自摸三家各付 1 分，点炮者付 3 分，流局不计分。为了轻松休闲，本玩法不设番种、起胡限制与抢杠胡。'; const d=document.createElement('div');d.className='info-modal';d.innerHTML=`<div class="info-box"><button class="gold" onclick="this.closest('.info-modal').remove()">知道了</button><h2>玩法说明</h2><p>${content}</p><p>电脑对手和全部规则都在本机运行。</p></div>`;app.appendChild(d);};
   const games={all:'全部',cards:'斗地主',mahjong:'麻将',chess:'象棋'};
   const signed=n=>n>0?'+'+n:String(n);
   const formatted=n=>Number(n||0).toLocaleString('zh-CN');
@@ -201,12 +201,37 @@
       `<span class="card-corner"><b class="${c.r===10?'ten':''}">${rank(c.r)}</b><i>${symbols[c.s]}</i></span><span class="card-mark">${symbols[c.s]}</span>`;
     return `<div class="card ${red?'red':''} ${joker?'joker joker-'+art:''} ${selected.has(c.id)&&clickable?'selected':''}" ${clickable?`style="--tilt:${tilt}deg" onclick="chooseCard('${c.id}')"`:''}>${face}</div>`;
   }
-  window.startCards=function(){epoch++;mode='cards';scene();game=new CardGame.Landlord(readLevel(mode));selected.clear();hintAt=0;animateDeal=true;resultPlayed=false;sound('shuffle');drawCards();advanceCards();};
-  window.chooseCard=function(id){if(game.phase!=='play'||game.turn!==0||game.done)return;selected.has(id)?selected.delete(id):selected.add(id);sound('select');drawCards();};
+  window.startCards=function(){epoch++;mode='cards';scene();game=new CardGame.Landlord(readLevel(mode));selected.clear();animateDeal=true;resultPlayed=false;sound('shuffle');drawCards();advanceCards();};
+  window.chooseCard=function(id){if(game.phase!=='play'||game.turn!==0||game.done)return;game.hint=null;selected.has(id)?selected.delete(id):selected.add(id);sound('select');drawCards();};
   window.bid=function(n){if(game.bid(0,n)){say(0,'bid'+n);drawCards();advanceCards();}};
-  window.playCards=function(){const picked=game.hands[0].filter(c=>selected.has(c.id)),err=game.play(0,picked);if(err){notify(err);return;}announcePlay(0);selected.clear();hintAt=0;drawCards();advanceCards();};
-  window.passCards=function(){const err=game.pass(0);if(err){notify(err);return;}say(0,'pass');selected.clear();drawCards();advanceCards();};
-  window.hintCards=function(){const opts=CardGame.candidates(game.hands[0],game.last);if(!opts.length){notify('没有能出的牌，请选择不出');return;}sound('select');selected=new Set(opts[hintAt++%opts.length].cards.map(c=>c.id));drawCards();};
+  window.playCards=function(){const picked=game.hands[0].filter(c=>selected.has(c.id)),err=game.play(0,picked);if(err){notify(err);return;}announcePlay(0);selected.clear();game.hint=null;drawCards();advanceCards();};
+  window.passCards=function(){const err=game.pass(0);if(err){notify(err);return;}say(0,'pass');selected.clear();game.hint=null;drawCards();advanceCards();};
+  const hintNames={single:'单张',pair:'对子',triple:'三张',three1:'三带一',three2:'三带对',
+    straight:'顺子',pairs:'连对',plane:'飞机',plane1:'飞机带单',plane2:'飞机带对',
+    four2:'四带二',four22:'四带两对',bomb:'炸弹',rocket:'王炸'};
+  function hintText(g){
+    const {options,index}=g.hint,m=options[index];
+    const count=(index+1)+'/'+options.length+' ';
+    if(!m.cards)return count+'建议不出 · '+(g.landlord!==0&&g.lastPlayer!==g.landlord?'让队友':'保留牌力');
+    const label=count+hintNames[m.rule.type];
+    if(m.cards.length===g.hands[0].length)return label+' · 直接出完';
+    if(m.remainder)return label+' · 剩一手';
+    if(m.splitPower)return label+' · 拆炸';
+    if(index===0&&!g.last&&g.landlord===2&&g.hands[1].length===m.cards.length&&m.cards.length<=2)
+      return label+' · 尝试送牌';
+    return label+(index===0?' · 推荐':'');
+  }
+  window.hintCards=function(){
+    if(mode!=='cards'||game.phase!=='play'||game.turn!==0||game.done)return;
+    if(!game.hint){
+      const options=CardStrategy.hints(game.strategyState(0));
+      if(!options.length){notify('没有能出的牌，自动跳过');return;}
+      game.hint={options,index:0};
+    }else game.hint.index=(game.hint.index+1)%game.hint.options.length;
+    const move=game.hint.options[game.hint.index];
+    selected=new Set(move.cards?move.cards.map(c=>c.id):[]);
+    sound('select');drawCards();
+  };
   function advanceCards(){
     if(mode!=='cards'||game.done)return;
     if(game.phase==='redeal'){notify('无人叫地主，重新发牌');schedule(startCards,900);return;}
@@ -222,9 +247,12 @@
     }
   }
   function drawCards(){const g=game,bid=g.phase==='bid', opening=g.phase==='play'&&!g.lastCards&&!g.done;
-    const status=opening?(g.landlord===0?'你是地主 · 请先出牌':names[g.landlord]+'是地主 · 先出牌'):bid?(g.bidTurn===0?'轮到你叫地主':names[g.bidTurn]+'正在叫地主'):g.done?'本局结束':g.turn===0?'轮到你出牌':names[g.turn]+'正在思考';
+    const status=g.hint?hintText(g):opening?(g.landlord===0?'你是地主 · 请先出牌':names[g.landlord]+'是地主 · 先出牌'):bid?(g.bidTurn===0?'轮到你叫地主':names[g.bidTurn]+'正在叫地主'):g.done?'本局结束':g.turn===0?'轮到你出牌':names[g.turn]+'正在思考';
     let actions='';if(bid&&g.bidTurn===0){actions=button('不叫','bid(0)')+[1,2,3].filter(n=>n>g.highBid).map(n=>button(n+' 分',`bid(${n})`,'primary')).join('');}
-    if(g.phase==='play'&&g.turn===0&&!g.done)actions=button('不出','passCards()')+button('提示','hintCards()')+button('出牌','playCards()','primary');
+    if(g.phase==='play'&&g.turn===0&&!g.done){
+      const pass=g.hint&&!g.hint.options[g.hint.index].cards;
+      actions=button('不出','passCards()',pass?'primary':'')+button(g.hint&&g.hint.options.length>1?'换一手':'提示','hintCards()')+button('出牌','playCards()',pass?'':'primary');
+    }
     const sub=p=>(g.landlord===p?'地主':'农民')+' · '+g.hands[p].length+' 张';
     const last=g.lastCards&&g.last?g.lastCards.map(c=>card(c)).join(''):'';
     const bottom=g.phase==='play'?g.bottom.map(c=>card(c)).join(''):'<div class="backcard"></div>'.repeat(3);
@@ -232,7 +260,7 @@
     const hand=g.hands[0].slice().reverse(),dealing=animateDeal;animateDeal=false;
     const clock=watch(!g.done&&bid&&g.bidTurn===0?'bid':!g.done&&g.phase==='play'&&g.turn===0?'play':'');
     const overlap=(n,width,available)=>Math.min(0,(available-width)/Math.max(1,n-1)-width)+'vw';
-    app.innerHTML=`<div class="scene cards-scene">${top('欢乐斗地主',g.highBid?'底分 '+g.highBid+' · '+g.multiplier+' 倍':'叫地主')}${seat(1,'left',bid?(g.messages[1]||'等待叫分'):sub(1),(bid?g.bidTurn:g.turn)===1)}${seat(2,'right',bid?(g.messages[2]||'等待叫分'):sub(2),(bid?g.bidTurn:g.turn)===2)}${seat(0,'me',bid?(g.messages[0]||'等待叫分'):sub(0),(bid?g.bidTurn:g.turn)===0)}<div class="opponent-cards cards-left"><i class="backcard"></i><i class="backcard"></i></div><div class="opponent-cards cards-right"><i class="backcard"></i><i class="backcard"></i></div><div class="bottom-cards">${bottom}</div><div class="center-area"><div class="center-message">${g.last&&g.lastPlayer!==null?names[g.lastPlayer]+' 出牌 · ':''}${status}${clock}</div><div class="play-row${g.lastCards&&g.lastCards.length>10?' crowded':''}" style="--overlap:${overlap(g.lastCards?g.lastCards.length:0,5.9,63)}">${last}</div></div><div class="actions">${actions}</div><div class="hand cards-hand ${dealing?'dealing':''}" style="--overlap:${overlap(hand.length,8.2,85)};--pv:${overlap(hand.length,12.5,96)}">${hand.map((c,i,a)=>card(c,true,i,a.length)).join('')}</div>${g.done?finish(won?'恭喜获胜！':'再接再厉',names[g.winner]+'先出完牌 · '+summary(g),'startCards()'):''}</div>`;
+    app.innerHTML=`<div class="scene cards-scene">${top('欢乐斗地主',g.highBid?'底分 '+g.highBid+' · '+g.multiplier+' 倍':'叫地主')}${seat(1,'left',bid?(g.messages[1]||'等待叫分'):sub(1),(bid?g.bidTurn:g.turn)===1)}${seat(2,'right',bid?(g.messages[2]||'等待叫分'):sub(2),(bid?g.bidTurn:g.turn)===2)}${seat(0,'me',bid?(g.messages[0]||'等待叫分'):sub(0),(bid?g.bidTurn:g.turn)===0)}<div class="opponent-cards cards-left"><i class="backcard"></i><i class="backcard"></i></div><div class="opponent-cards cards-right"><i class="backcard"></i><i class="backcard"></i></div><div class="bottom-cards">${bottom}</div><div class="center-area"><div class="center-message">${!g.hint&&g.last&&g.lastPlayer!==null?names[g.lastPlayer]+' 出牌 · ':''}${status}${clock}</div><div class="play-row${g.lastCards&&g.lastCards.length>10?' crowded':''}" style="--overlap:${overlap(g.lastCards?g.lastCards.length:0,5.9,63)}">${last}</div></div><div class="actions">${actions}</div><div class="hand cards-hand ${dealing?'dealing':''}" style="--overlap:${overlap(hand.length,8.2,85)};--pv:${overlap(hand.length,12.5,96)}">${hand.map((c,i,a)=>card(c,true,i,a.length)).join('')}</div>${g.done?finish(won?'恭喜获胜！':'再接再厉',names[g.winner]+'先出完牌 · '+summary(g),'startCards()'):''}</div>`;
   }
   const chars=['一','二','三','四','五','六','七','八','九'];
   function tileParts(t){if(t<9)return [chars[t],'万','red'];if(t<18)return [chars[t-9],'筒',''];if(t<27)return [chars[t-18],'条','green'];return [['东','南','西','北','中','發','白'][t-27],'',t===31?'red':t===32?'green':''];}

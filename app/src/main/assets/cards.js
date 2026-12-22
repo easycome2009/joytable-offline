@@ -136,14 +136,16 @@
       if(this.passes===2) { this.last=null; this.lastCards=[]; this.lastPlayer=null; this.passes=0; }
       this.turn=(player+1)%3; return null;
     }
-    auto(player) {
-      // Every level understands a one-card handoff. Only own cards, counts,
-      // the exposed bottom, public plays and passes enter the policy.
-      const state={
+    strategyState(player) {
+      // Both the hint engine and the automated players see the same public facts.
+      return {
         hand:this.hands[player],sizes:this.hands.map(h=>h.length),player,
         landlord:this.landlord,target:this.last,owner:this.lastPlayer,
         bottom:this.bottom,played:this.played,history:this.history,singleCeiling:this.singleCeiling,level:this.level
       };
+    }
+    auto(player) {
+      const state=this.strategyState(player);
       const move=this.level>=3?root.CardStrategy.choose(state):root.CardStrategy.cooperate(state);
       if(move!==undefined)return move?this.play(player,move):this.pass(player);
       if(this.last && this.lastPlayer!==null && player!==this.landlord && this.lastPlayer!==this.landlord) return this.pass(player);
