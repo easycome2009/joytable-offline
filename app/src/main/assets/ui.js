@@ -214,13 +214,12 @@
   function hintText(g){
     const {options,index}=g.hint,m=options[index];
     const count=(index+1)+'/'+options.length+' ';
-    if(!m.cards)return count+'建议不出 · '+(g.landlord!==0&&g.lastPlayer!==g.landlord?'让队友':'保留牌力');
+    if(!m.cards)return count+'建议不出 · '+(m.reason||(g.landlord!==0&&g.lastPlayer!==g.landlord?'让队友':'保留牌力'));
     const label=count+hintNames[m.rule.type];
     if(m.cards.length===g.hands[0].length)return label+' · 直接出完';
+    if(index===0&&m.reason)return label+' · '+m.reason;
     if(m.remainder)return label+' · 剩一手';
     if(m.splitPower)return label+' · 拆炸';
-    if(index===0&&!g.last&&g.landlord===2&&g.hands[1].length===m.cards.length&&m.cards.length<=2)
-      return label+' · 尝试送牌';
     return label+(index===0?' · 推荐':'');
   }
   window.hintCards=function(){
