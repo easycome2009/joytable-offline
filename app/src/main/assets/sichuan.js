@@ -16,12 +16,14 @@
       this.wins=[0,0,0,0];
       this.scores=[0,0,0,0];
       this.exposed=[];
+      this.lockedDiscards=[[],[],[],[]];
       this.events=[];
       this.received=[];
       this.turn=this.dealer;
     }
     group(p,k){return this.hands[p].filter(t=>suit(t)===k);}
     weak(p,minimum=0){
+      if(!minimum&&(!p||this.level>=3))return root.MahjongStrategy.missingSuit(this.hands[p]);
       const value=k=>{
         const h=this.group(p,k);
         return h.length*20+h.reduce((n,t,i)=>n+(i&&t-h[i-1]<2?2:0),0);
@@ -29,6 +31,7 @@
       return suits.filter(k=>this.group(p,k).length>=minimum).sort((a,b)=>value(a)-value(b))[0];
     }
     suggest(p){
+      if(!p||this.level>=3)return root.MahjongStrategy.exchangeThree(this.hands[p]);
       const k=this.weak(p,3),h=this.hands[p];
       const weight=t=>h.reduce((n,v)=>n+(suit(v)!==k?0:v===t?5:Math.abs(t-v)===1?2:Math.abs(t-v)===2?1:0),0);
       return h.map((_,i)=>i).filter(i=>suit(h[i])===k).sort((a,b)=>weight(h[a])-weight(h[b])).slice(0,3);
@@ -77,12 +80,7 @@
       this.win(0,true);return true;
     }
     chooseDiscard(p){
-      if(this.forced(p)){
-        const tiles=this.group(p,this.bans[p]);
-        if(this.level<3)return tiles[0];
-        const risk=this.view(p).danger;
-        return tiles.sort((a,b)=>risk[a]-risk[b])[0];
-      }
+      if(this.level<3&&this.forced(p))return this.group(p,this.bans[p])[0];
       return super.chooseDiscard(p);
     }
     discard(p,t){
@@ -108,6 +106,7 @@
       if(this.done)return;
       if(this.phase==='resume'){this.draw();return;}
       if(this.phase==='forced'){
+        this.lockedDiscards[this.turn].push(this.drawn);
         this.phase='discard';this.discard(this.turn,this.drawn);return;
       }
       super.auto();
@@ -160,7 +159,7 @@
         this.events.push({p,payer,self,tile,amount:this.scores[p]-before});
       }
       this.claims=[];
-      this.cue(players[0],self?'zimo':'hu');
+      for(const p of players)this.cue(p,self?'zimo':'hu');
       this.message=players.map(p=>this.names[p]).join('、')+(self?'自摸':'胡牌');
       if(!this.flow&&this.wins.filter(Boolean).length>=3){this.finishTable();return;}
       this.turn=this.nextPlayer(players[players.length-1]);

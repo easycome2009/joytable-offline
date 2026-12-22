@@ -18,8 +18,9 @@ const cues='bid0 bid1 bid2 bid3 pass skip triple three1 three2 straight pairs pl
 for(let i=3;i<=17;i++){cues.push('single'+i);if(i<=15)cues.push('pair'+i);}
 for(let i=0;i<34;i++)cues.push('mj'+i);
 let clips=0;
+cues.push('angang','bugang','minggang');
 for(const name of cues){
-  const mahjong=/^(mj\d+|wait\d|chi|peng|gang|hu|zimo|draw)$/.test(name);
+  const mahjong=/^(mj\d+|wait\d|chi|peng|gang|angang|bugang|minggang|hu|zimo|draw)$/.test(name);
   const voices=[];
   for(const bank of mahjong?'mfjz':'mfj'){
     const clip=checkClip('voices/'+bank+'_'+name);
@@ -27,7 +28,7 @@ for(const name of cues){
     voices.push(clip);clips++;
   }
 }
-assert.equal(clips,313);
+assert.equal(clips,325);
 for(const name of 'wood click capture blast flight rattle slap stone music table win lose'.split(' '))checkClip(name);
 for(const claim of ['chi','peng','gang','hu']){
   const g=new MahjongGame.Mahjong(),heard=[];

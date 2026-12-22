@@ -1,6 +1,6 @@
 (function(){
   const app=document.getElementById('app'), toast=document.getElementById('toast');
-  let meldPause=false, game=null, mode='hall', selected=new Set(), selectedTile=-1, epoch=0, toastTimer, animateDeal=false, resultPlayed=false;
+  let meldPause=false, mahVoiceUntil=0, game=null, mode='hall', selected=new Set(), selectedTile=-1, epoch=0, toastTimer, animateDeal=false, resultPlayed=false;
   let musicOn=window.NativeGame?NativeGame.isMusicEnabled():true, effectsOn=window.NativeGame?NativeGame.isEffectsEnabled():true;
   let voiceOn=!window.NativeGame||!NativeGame.isVoiceEnabled||NativeGame.isVoiceEnabled();
   let waiting='',elapsed=0,reminders=0,reminderIndex=0,prevTick=0,appPaused=false;
@@ -24,7 +24,7 @@
     if(reminders<2 && age>=(reminders===0?15:40)){
       const n=reminderIndex++%3;
       // One speaker for the whole wait, even when the reminder line changes.
-      const speaker=mode==='cards'&&game.lastPlayer===2?2:1;
+      const speaker=mode==='mahjong'&&game.variant?game.nextPlayer(0):mode==='cards'&&game.lastPlayer===2?2:1;
       say(speaker,'wait'+n);reminders++;
     }
   }
@@ -62,10 +62,13 @@
     if(type.startsWith('plane')||type==='rocket')sound('flight');
     say(p,type==='single'||type==='pair'?type+rule.rank:type);
   }
-  function mahjongCue(p,type,t){
+  function mahjongCue(p,type,t,voice){
+    const now=Date.now();
+    if(effectsOn&&voiceOn)mahVoiceUntil=Math.max(now,mahVoiceUntil)+750;
+    const sameWin=type==='hu'&&meldPause;
     if(type!=='discard')meldPause=true;
     if(type==='discard'){sound('tile');say(p,'mj'+t);}
-    else {sound(type==='gang'?'rattle':'capture');say(p,type);}
+    else {if(!sameWin)sound(type==='gang'?'rattle':'capture');say(p,voice||type);}
   }
   window.toggleVoice=function(el){
     voiceOn=!voiceOn;
@@ -332,10 +335,11 @@
     const variant=replay?game.variant||'basic':pickVariant;
     const level=replay?game.level:fresh?pickLevel:readLevel('mahjong');
     const swap=replay?game.exchangeEnabled:exchangeOn;
-    epoch++;mode='mahjong';meldPause=false;scene();
+    epoch++;mode='mahjong';meldPause=false;mahVoiceUntil=0;scene();
     game=variant==='basic'?new MahjongGame.Mahjong(level,names,dealer):
       new MahjongGame.Sichuan(level,names,dealer,variant,swap);
     game.onSound=mahjongCue;selectedTile=-1;exchangeSet.clear();animateDeal=true;resultPlayed=false;
+    if(game.done&&game.winner!=null)mahjongCue(game.winner,'zimo');
     sound('rattle');drawMahjong();advanceMahjong();
   };
   window.autoExchange=function(){
@@ -370,6 +374,13 @@
     app.appendChild(d);
   };
   function phaseText(g){
+    if(g.tileHint){
+      const {choices,index}=g.tileHint,m=choices[index];
+      const why=m.gang?(m.gang.type==='concealed'?'暗杠':'补杠')+tileName(m.t):
+        '打'+tileName(m.t)+' · '+(m.loss?'会点炮':m.d===0?(m.outs?'听'+m.draws.length+'种'+m.outs+'张':'无活张'):
+          g.variant&&g.forced(0)?'先清定缺':m.d+'向听 '+m.outs+'张');
+      return (index+1)+'/'+choices.length+' '+why;
+    }
     if(g.phase==='exchange')return '换三张 · 请选择同一花色 '+exchangeSet.size+'/3';
     if(g.phase==='missing')return '请选择定缺花色';
     if(g.phase==='resume')return g.message+' · '+(g.flow?'继续摸牌':'继续血战');
@@ -391,36 +402,54 @@
     if(g.winner===0)return '基础 · '+(g.scores[1]===-1?'自摸':names[g.lastFrom]+'点炮');
     return '基础 · '+(g.scores[0]===-3?'我点炮':names[g.winner]+(g.scores[0]===-1?'自摸':'胡牌'));
   }
+  window.hintTile=function(){
+    const g=game;
+    if(mode!=='mahjong'||g.done||g.phase!=='discard'||g.turn!==0)return;
+    if(huAvailable(g)){notify('已经可以自摸胡牌');return;}
+    if(!g.tileHint){
+      const {choices}=g.advise(0,undefined,true);
+      const gangs=g.selfGangs(0);
+      const gang=gangs.length&&MahjongStrategy.selfGang(g.hands[0],g.view(0,4),gangs);
+      if(gang)choices.unshift({t:gang.t,gang});
+      g.tileHint={choices,index:0};
+    }else g.tileHint.index=(g.tileHint.index+1)%g.tileHint.choices.length;
+    const m=g.tileHint.choices[g.tileHint.index];
+    selectedTile=m.gang?-1:g.hands[0].indexOf(m.t);
+    sound('select');drawMahjong();
+  };
   window.chooseTile=function(i){
     if(game.phase==='exchange'){selectExchange(i);return;}
     if(game.turn!==0||game.phase!=='discard'||game.done)return;if(!Number.isInteger(i)||i<0||i>=game.hands[0].length)return;
     if(game.variant&&!game.allowed(0,game.hands[0][i])){notify('请先打完'+suits[game.bans[0]]+'牌');return;}
     if(selectedTile===i){discardTile();return;}
     selectedTile=i;sound('select');
+    if(game.tileHint){game.tileHint=null;drawMahjong();return;}
     if(app.querySelectorAll){
       app.querySelectorAll('.mah-hand .tile').forEach((el,j)=>{el.classList.toggle('selected',j===i);el.setAttribute('aria-pressed',String(j===i));});
     }else drawMahjong();};
-  window.discardTile=function(){if(selectedTile<0){notify('请先选择一张牌');return;}const t=game.hands[0][selectedTile];selectedTile=-1;watch('');game.discard(0,t);drawMahjong();advanceMahjong();};
+  window.discardTile=function(){if(selectedTile<0){notify('请先选择一张牌');return;}const t=game.hands[0][selectedTile];game.tileHint=null;selectedTile=-1;watch('');game.discard(0,t);drawMahjong();advanceMahjong();};
   window.claim=function(i){watch('');game.respond(i);selectedTile=-1;drawMahjong();advanceMahjong();};
   window.winMahjong=function(){if(game.selfWin()){watch('');selectedTile=-1;drawMahjong();advanceMahjong();}else notify('当前牌型还不能胡牌');};
-  window.gangSelf=function(i){const opts=game.selfGangs(0);if(opts[i]){watch('');game.selfGang(0,opts[i]);selectedTile=-1;drawMahjong();advanceMahjong();}};
+  window.gangSelf=function(i){const opts=game.selfGangs(0);if(opts[i]){watch('');game.tileHint=null;game.selfGang(0,opts[i]);selectedTile=-1;drawMahjong();advanceMahjong();}};
   window.countTiles=function(){
     if(mode!=='mahjong'||game.done||game.phase!=='discard'||game.turn!==0)return;
     const hand=game.hands[0],win=huAvailable(game);
-    const {best,picked,live}=game.advise(0,hand[selectedTile]);
+    const {best,picked,live,hits}=game.advise(0,hand[selectedTile]);
     const title=win?'可以自摸胡牌':selectedTile>=0?'试打'+tileName(picked.t):'建议打'+tileName(best.t);
     const state=picked.d===0?'听牌':picked.d+' 向听';
-    const info=win?'手牌已经可以胡牌，无需再打。':
+    const exposed=names.filter((_,p)=>picked.mask&(1<<p)).join('、');
+    const info=win?'手牌已经可以胡牌，无需再打。':exposed?exposed+'已胡过这张，再打会点炮':
+      picked.d===0&&!picked.outs?'听口已无未见牌，建议改听':
       state+' · '+(picked.d===0?'可胡':'有效进张')+' '+picked.draws.length+' 种，共 '+picked.outs+' 张';
     const cells=live.slice(0,game.variant?27:34).map((n,t)=>{
       const useful=!win&&picked.draws.includes(t);
-      return `<div class="stock-cell ${!n?'empty':useful?'useful':''}" aria-label="${tileName(t)}未见${n}张">${tile(t,true)}<strong>${n}</strong></div>`;
+      return `<div class="stock-cell ${!n?'empty':useful?'useful':''} ${hits[t]?'known-wait':''}" aria-label="${tileName(t)}未见${n}张">${tile(t,true)}<strong>${n}</strong></div>`;
     }).join('');
     const d=document.createElement('div');d.className='info-modal';
     d.innerHTML=`<div class="info-box stock-box"><h2>算牌 · ${title}</h2><p>${info}</p>
       <div class="stock-grid">${cells}</div>
-      <p class="stock-note">数字为未见张数，包含对手暗牌。${win?'':picked.d===0?'金色标出可胡的牌。':'金色标出能让你更接近听牌的牌。'}</p>
-      <div class="dialog-actions">${!win&&picked.t!==best.t?`<button class="gold" onclick="markTile(${hand.indexOf(best.t)},this)">改选${tileName(best.t)}</button>`:''}
+      <p class="stock-note">未见张数含对手暗牌。${win?'':picked.d===0?'金色为可胡牌。':'金色为有效进张。'}${hits.some(Boolean)?'红框为对手已胡过的牌。':''}</p>
+      <div class="dialog-actions">${!win&&hand[selectedTile]!==best.t?`<button class="gold" onclick="markTile(${hand.indexOf(best.t)},this)">${selectedTile<0?'选中':'改选'}${tileName(best.t)}</button>`:''}
       <button class="gold primary" onclick="this.closest('.info-modal').remove()">返回牌桌</button></div></div>`;
     app.appendChild(d);
   };
@@ -429,18 +458,30 @@
     if(i!==selectedTile&&i>=0)chooseTile(i);
   };
   function advanceMahjong(){
+    const melded=meldPause;meldPause=false;
     if(mode!=='mahjong'||game.done||['exchange','missing','claim'].includes(game.phase))return;
     if(game.turn===0&&game.phase==='discard')return;
     const pause=game.phase==='resume'?1550:game.variant&&game.absent(0)?330:
-      game.phase==='forced'?450:game.lastFrom===undefined?1500:meldPause?1460:830;
-    meldPause=false;
-    schedule(()=>{game.auto();drawMahjong();advanceMahjong();},pause);
+      game.phase==='forced'?450:game.lastFrom===undefined?1500:melded?1460:830;
+    // A discard and up to three wins can arrive in one rules step. Keep
+    // automated play in time with the speech queue, even after elimination.
+    const delay=effectsOn&&voiceOn?Math.max(pause,mahVoiceUntil-Date.now()):pause;
+    schedule(()=>{game.auto();drawMahjong();advanceMahjong();},delay);
   }
   function drawMahjong(){const g=game;let actions='';
     if(g.phase==='exchange')actions=button('推荐','autoExchange()')+button('换三张','swapThree()','primary');
-    else if(g.phase==='missing')actions=suits.map((name,i)=>button('缺'+name,`pickMissing(${i})`,g.weak(0)===i?'primary':'')).join('');
+    else if(g.phase==='missing'){
+      const recommended=g.weak(0);
+      actions=suits.map((name,i)=>button('缺'+name,`pickMissing(${i})`,recommended===i?'primary':'')).join('');
+    }
     else if(!g.done&&g.phase==='claim'){actions=g.options().map((o,i)=>button(o.type==='hu'?'胡':o.type==='peng'?'碰':o.type==='gang'?'杠':'吃 '+o.seq.map(tileName).join(''),`claim(${i})`,'primary')).join('')+button('过','claim(-1)');}
-    else if(!g.done&&g.turn===0&&g.phase==='discard'){if(huAvailable(g))actions+=button('自摸胡','winMahjong()','primary');g.selfGangs(0).forEach((o,i)=>actions+=button('杠 '+tileName(o.t),`gangSelf(${i})`));actions+=button('算牌','countTiles()')+button('出牌','discardTile()','primary');}
+    else if(!g.done&&g.turn===0&&g.phase==='discard'){
+      const win=huAvailable(g);
+      if(win)actions+=button('自摸胡','winMahjong()','primary');
+      g.selfGangs(0).forEach((o,i)=>actions+=button((o.type==='concealed'?'暗杠':'补杠')+tileName(o.t),`gangSelf(${i})`));
+      if(!win)actions+=button(g.tileHint&&g.tileHint.choices.length>1?'换一张':'提示','hintTile()');
+      actions+=button('算牌','countTiles()')+button('出牌','discardTile()','primary');
+    }
     const player=p=>g.variant&&g.bans[p]>=0?
       (g.wins[p]?(g.flow?'胡 '+g.wins[p]+' 次':'已胡')+' · '+signed(g.scores[p]):'缺'+suits[g.bans[p]]+' · '+g.hands[p].length+' 张'):
       `${g.wind(p)}家 · ${g.hands[p].length} 张`;

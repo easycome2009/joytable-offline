@@ -26,3 +26,8 @@ player uses Dylan, Xiaoqing uses Vivian (including J and Q), Ajie uses
 Ryan and Lao Zhou uses Uncle_Fu. All playback uses the original pitch.
 Run tools/table_voices.py with --seats and then --retake for the
 additional speakers before running tools/master_calls.py.
+
+1.9.5: Mahjong calls use the same fixed seat speakers. Generate the
+extra takes locally with tools/table_voices.py --mahjong and then
+tools/table_voices.py --kong. The selected takes, including the three
+distinct kong calls for each seat, are listed in tools/master_calls.py.

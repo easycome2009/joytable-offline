@@ -187,6 +187,7 @@
 .stock-cell strong{font-size:1.2em}
 .stock-cell.empty{opacity:.49}
 .stock-cell.useful{background:linear-gradient(#fff1ad,#ffb732);color:#712304;box-shadow:inset 0 0 0 2px #fff5bb}
+.stock-cell.known-wait{box-shadow:inset 0 0 0 3px #e52e23}
 .stock-cell .mini-tile{height:min(10.1vh,7vw);width:min(7.1vh,5vw);flex:none}
 .stock-cell:nth-child(28){grid-column:2}
 @media(orientation:portrait){

@@ -55,9 +55,11 @@ for(const accept of [false,true]){
  g.hands[1]=[0,1,2,3,4,5,6,7,8,12,13,14,11];
  g.hands[2]=[1,1,2,2,3,4,5,5,6,6,7,8,8];
  g.hands[3]=[11];
+ const voices=[];g.onSound=(p,type)=>{if(type==='hu')voices.push(p);};
  assert(g.discard(3,11));assert.equal(g.phase,'claim');
  assert.deepEqual(g.options().map(c=>c.type),['hu']);
  g.respond(accept?0:-1);
+ assert.deepStrictEqual(voices,accept?[0,1]:[1]);
  assert.deepEqual(g.scores,accept?[1,1,0,-2]:[0,1,0,-1]);
  assert.equal(g.nextDealer(),accept?3:1);
  assert.equal(g.turn,2);
@@ -77,6 +79,7 @@ for(const accept of [false,true]){
  g.wall=[16,18];g.turn=0;g.draw();assert.equal(g.phase,'forced');
  for(let p=1;p<4;p++)g.hands[p]=[4];
  g.auto();assert.deepEqual(g.hands[0],locked);assert.deepEqual(g.discards[0],[18]);
+ assert.deepStrictEqual(g.lockedDiscards[0],[18]);
  g.turn=0;g.wall=[16];g.draw();assert.deepEqual(g.hands[0],locked);
  assert.equal(g.wins[0],2);assert.deepEqual(g.scores,[6,-2,-2,-2]);
  assert.deepEqual(g.exposed,[16,16]);assert.equal(g.view(0).live[16],1);

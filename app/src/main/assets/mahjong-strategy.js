@@ -69,11 +69,20 @@
     for(const pile of discards)for(const t of pile)live[t]--;
     for(const group of melds)for(const m of group)for(const t of m.tiles)live[t]--;
     if(table)for(const t of table.exposed)live[t]--;
-    const danger=Array(34).fill(0);
+    const danger=Array(34).fill(0),hits=Array(34).fill(0);
+    // A flow winner keeps the same wait. Count a repeated win by the same
+    // seat only once, but keep separate seats for a possible multi-win.
+    if(table&&table.flow)for(const e of table.events){
+      if(e.p!==player&&table.wins[e.p])hits[e.tile]|=1<<e.p;
+    }
     if(level>=3)for(let p=0;p<4;p++)if(p!==player){
       if(table&&table.absent(p))continue;
       const river=discards[p],open=melds[p].length;
-      const pressure=table&&table.wins[p]?1:Math.min(1,open*.24+river.length*.022+Math.max(0,32-wallSize)*.017);
+      const locked=table&&table.wins[p];
+      const pressure=locked?1:Math.min(1,open*.24+river.length*.022+Math.max(0,32-wallSize)*.017);
+      const suits=melds[p].map(m=>Math.floor(m.tiles[0]/9)).filter(k=>k<3);
+      const focus=suits.length>=2&&suits.every(k=>k===suits[0])?suits[0]:-1;
+      const recent=river.slice(-3);
       for(let t=0;t<34;t++){
         // Earlier discards reduce the estimate, but do not make a tile safe.
         if(table&&Math.floor(t/9)===table.bans[p])continue;
@@ -87,12 +96,19 @@
             risk+=chance;
           }
         }
+        if(focus>=0&&Math.floor(t/9)===focus)risk*=1.32;
         if(river.includes(t))risk*=.48;
-        if(river.slice(-3).includes(t))risk*=.55;
+        if(recent.includes(t))risk*=.55;
+        if(locked){
+          // Winning ranks are confirmed; ranks discarded since locking
+          // could not have won on the forced draw.
+          if(hits[t]&(1<<p))risk=12;
+          else if(table.lockedDiscards&&table.lockedDiscards[p].includes(t))risk=0;
+        }
         danger[t]+=risk*pressure*(level===4?1:.55);
       }
     }
-    return {live,danger,level,wallSize,open:melds[player].length};
+    return {live,danger,hits,level,wallSize,open:melds[player].length};
   }
   function evaluate(c,open,view,d=distance(c,open,view.ban)){
     const draws=[];
@@ -105,31 +121,39 @@
     const value=-d*110+outs*(d===0?4:1)+draws.length*.35-(outs?0:145);
     return {d,draws,outs,value};
   }
+  function riskOf(t,view){
+    const mask=view.hits?view.hits[t]:0;
+    let loss=0;
+    for(let bits=mask;bits;bits&=bits-1)loss++;
+    return {risk:view.danger[t],loss,mask};
+  }
   function rank(hand,open,view){
     const c=hist(hand),choices=[];
     const forced=hand.some(t=>Math.floor(t/9)===view.ban);
-    let best=Infinity;
+    let loss=Infinity;
     for(let t=0;t<34;t++)if(c[t]&&(!forced||Math.floor(t/9)===view.ban)){
       c[t]--;const d=distance(c,open,view.ban);c[t]++;
-      best=Math.min(best,d);choices.push({t,d});
+      const danger=riskOf(t,view);
+      loss=Math.min(loss,danger.loss);choices.push({t,d,...danger});
     }
+    const safe=choices.filter(m=>m.loss===loss);
+    const best=Math.min(...safe.map(m=>m.d));
     const results=[];
     // Count actual drawing opportunities. Late in an unlikely hand, allow
     // a safer retreat by one step rather than forcing a risky advance.
     const fold=view.level===4&&best>0&&view.wallSize<=best*4;
     const pressure=Math.max(0,1-view.wallSize/24);
     for(let d=best;d<=best+1;d++){
-      for(const option of choices)if(option.d===d){
+      for(const option of safe)if(option.d===d){
         const t=option.t;
         c[t]--;
         const item=evaluate(c,open,view,d);
         // Keep flexible middle tiles and useful pairs as tiebreakers.
         const links=t>=27?0:Math.min(t%9,8-t%9)+1;
-        item.t=t;
-        item.risk=view.danger[t];
+        Object.assign(item,option);
         if(fold)item.value+=95*(d-best);
         const weight=fold?24:d===0?.8+pressure*2:1.8+pressure*6;
-        item.value-=item.risk*weight+links*.16+view.live[t]*.11+c[t]*.45;
+        item.value-=item.risk*weight+links*.16+view.live[t]*.11+c[t]*.45+item.loss*2000;
         results.push(item);
         c[t]++;
       }
@@ -152,7 +176,8 @@
         c[tile]++;view.live[tile]--;
         let max=0;
         const clearing=view.ban>=0&&c.some((n,i)=>n&&Math.floor(i/9)===view.ban);
-        for(let drop=0;drop<34;drop++)if(c[drop]&&(!clearing||Math.floor(drop/9)===view.ban)){
+        for(let drop=0;drop<34;drop++)if(c[drop]&&(!clearing||Math.floor(drop/9)===view.ban)&&
+            !(view.hits&&view.hits[drop])){
           c[drop]--;
           if(distance(c,open,view.ban)===d-1){
             const ready=evaluate(c,open,view,d-1);
@@ -169,15 +194,31 @@
     }
     results.sort((a,b)=>b.value-a.value);
   }
-  function advice(hand,view,selected){
+  function advice(hand,view,selected,more=false){
     const results=rank(hand,view.open,view);
     if(view.level>=3)followUp(hand,view.open,view,results);
     let picked=results.find(x=>x.t===selected);
     if(!picked&&hand.includes(selected)){
       const c=hist(hand);c[selected]--;
-      picked=Object.assign({t:selected},evaluate(c,view.open,view));
+      picked=Object.assign({t:selected},riskOf(selected,view),evaluate(c,view.open,view));
     }
-    return {best:results[0],picked:picked||results[0],live:view.live};
+    const best=results[0];
+    const choices=results.filter(m=>m===best||m.outs&&m.d===best.d).slice(0,3);
+    if(more&&choices.length<3){
+      const c=hist(hand),extra=[];
+      const forced=hand.some(t=>Math.floor(t/9)===view.ban);
+      for(const t of new Set(hand)){
+        if(choices.some(m=>m.t===t)||forced&&Math.floor(t/9)!==view.ban)continue;
+        const danger=riskOf(t,view);
+        if(danger.loss>best.loss)continue;
+        c[t]--;const option=evaluate(c,view.open,view);c[t]++;
+        if(!option.outs||option.d>best.d+1)continue;
+        extra.push({t,...option,...danger,value:option.value-danger.risk*4});
+      }
+      extra.sort((a,b)=>b.value-a.value);
+      choices.push(...extra.slice(0,3-choices.length));
+    }
+    return {best,picked:picked||best,live:view.live,choices,hits:view.hits};
   }
   function remove(hand,tiles){
     const rest=hand.slice();
@@ -191,8 +232,11 @@
       const used=m.seq?m.seq.filter(x=>x!==t):Array(m.type==='gang'?3:2).fill(t);
       const rest=remove(hand,used);
       // t is still in the river here and used tiles were already in hand.
-      const value=m.type==='gang'?evaluate(hist(rest),view.open+1,view).value+5:
-        rank(rest,view.open+1,view)[0].value;
+      const after=m.type==='gang'?evaluate(hist(rest),view.open+1,view):
+        rank(rest,view.open+1,view)[0];
+      if(stay.d===0&&stay.outs&&(after.d>0||after.outs<stay.outs))continue;
+      if(after.loss)continue;
+      const value=after.value+(m.type==='gang'?5:0);
       // No free points for claims in this ruleset. Avoid spending the
       // last few draws on a sideways claim that still cannot reach ready.
       if(view.wallSize<5&&stay.d>0&&value<0&&m.type!=='gang')continue;
@@ -207,10 +251,51 @@
       const concealed=g.type==='concealed';
       const h=remove(hand,Array(concealed?4:1).fill(g.t));
       const after=evaluate(hist(h),view.open+Number(concealed),view);
-      if(stay.d===0&&stay.outs>0&&(after.d>0||!after.outs))continue;
+      if(stay.d===0&&stay.outs>0&&(after.d>0||after.outs<stay.outs))continue;
       if(after.value+3>=score){pick=g;score=after.value+3;}
     }
     return pick;
   }
-  root.MahjongStrategy={observe,advice,claim,selfGang,distance:(tiles,open=0)=>distance(hist(tiles),open)};
+  // Sichuan setup is evaluated before any other seat's exchange is visible.
+  // Value retained sets/pairs, then the number of tiles still to clear.
+  function missingSuit(hand){
+    const c=hist(hand),live=c.map((n,t)=>t<27?4-n:0);
+    let pick=0,score=-Infinity;
+    for(let ban=0;ban<3;ban++){
+      const size=hand.filter(t=>Math.floor(t/9)===ban).length;
+      if(!size)return ban;
+      const shape=evaluate(c,0,{live,ban});
+      const v=-shape.d*50-size*13+shape.outs*.35;
+      if(v>score){score=v;pick=ban;}
+    }
+    return pick;
+  }
+  function exchangeThree(hand){
+    const c=hist(hand),seen=new Set();
+    let pick,score=-Infinity;
+    for(let i=0;i<hand.length;i++)for(let j=i+1;j<hand.length;j++)for(let k=j+1;k<hand.length;k++){
+      const a=hand[i],b=hand[j],d=hand[k],s=Math.floor(a/9);
+      if(Math.floor(b/9)!==s||Math.floor(d/9)!==s)continue;
+      const key=a*729+b*27+d;
+      if(seen.has(key))continue;
+      seen.add(key);
+      c[a]--;c[b]--;c[d]--;
+      let shortest=9,links=0;
+      for(let start=0;start<27;start+=9){
+        let size=0;
+        for(let t=start;t<start+9;t++)if(c[t]){
+          size+=c[t];
+          if(c[t]>=2)links+=3;
+          if(t<start+8&&c[t+1])links+=2;
+          if(t<start+7&&c[t+2])links++;
+        }
+        shortest=Math.min(shortest,size);
+      }
+      const v=-distance(c,0)*32-shortest*10+links;
+      c[a]++;c[b]++;c[d]++;
+      if(v>score){score=v;pick=[i,j,k];}
+    }
+    return pick;
+  }
+  root.MahjongStrategy={observe,advice,claim,selfGang,missingSuit,exchangeThree,distance:(tiles,open=0)=>distance(hist(tiles),open)};
 })(typeof globalThis!=='undefined'?globalThis:this);

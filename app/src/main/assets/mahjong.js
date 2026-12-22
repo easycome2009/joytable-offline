@@ -40,7 +40,7 @@
       if(!this.done||this.winner==null||this.winner===this.dealer)return this.dealer;
       return (this.dealer+1)%4;
     }
-    cue(p,type,t){ if(this.onSound)this.onSound(p,type,t); }
+    cue(p,type,t,voice){ if(this.onSound)this.onSound(p,type,t,voice); }
     draw() { if(!this.wall.length) {this.done=true;this.phase='done';this.message='牌墙摸完，本局流局';this.cue(0,'draw');return;}
       this.hands[this.turn].push(this.wall.pop()); sort(this.hands[this.turn]); this.phase='discard';
       if(this.turn!==0 && isWin(this.hands[this.turn],this.melds[this.turn].length)) this.win(this.turn,true);
@@ -89,8 +89,8 @@
     view(p,level=this.level){
       return root.MahjongStrategy.observe(this.hands[p],this.discards,this.melds,p,this.wall.length,level);
     }
-    advise(p,selected){
-      return root.MahjongStrategy.advice(this.hands[p],this.view(p,4),selected);
+    advise(p,selected,more=false){
+      return root.MahjongStrategy.advice(this.hands[p],this.view(p,4),selected,more);
     }
     chooseDiscard(p){
       if(this.level>=3)return root.MahjongStrategy.advice(this.hands[p],this.view(p)).best.t;
@@ -131,7 +131,7 @@
       if(c.type==='hu') { this.win(c.p,false); return; }
       const t=this.lastTile, hand=this.hands[c.p], used=c.type==='chi'?c.seq.filter(x=>x!==t):Array(c.type==='gang'?3:2).fill(t);
       for(const x of used) { const i=hand.indexOf(x); if(i<0) throw Error('Invalid meld'); hand.splice(i,1); }
-      this.cue(c.p,c.type);this.discards[this.lastFrom].pop(); this.melds[c.p].push({type:c.type,tiles:c.type==='chi'?c.seq.slice():[t,...used]});
+      this.cue(c.p,c.type,undefined,c.type==='gang'?'minggang':c.type);this.discards[this.lastFrom].pop(); this.melds[c.p].push({type:c.type,tiles:c.type==='chi'?c.seq.slice():[t,...used]});
       this.turn=c.p; this.phase='discard'; this.message=(c.p===0?'你':this.names[c.p])+(c.type==='chi'?'吃':c.type==='peng'?'碰':'杠')+'牌';
       if(c.type==='gang') this.draw();
     }
@@ -145,7 +145,7 @@
       if(!this.selfGangs(p).some(x=>x.type===g.type&&x.t===g.t)) return false;
       const h=this.hands[p]; if(g.type==='concealed') {for(let i=0;i<4;i++)h.splice(h.indexOf(g.t),1);this.melds[p].push({type:'gang',tiles:Array(4).fill(g.t)});}
       else {h.splice(h.indexOf(g.t),1);const m=this.melds[p][g.i];m.type='gang';m.tiles.push(g.t);}
-      this.cue(p,'gang');this.message=(p===0?'你':this.names[p])+'杠牌';this.draw();return true;
+      this.cue(p,'gang',undefined,g.type==='concealed'?'angang':'bugang');this.message=(p===0?'你':this.names[p])+(g.type==='concealed'?'暗杠':'补杠');this.draw();return true;
     }
     auto() {
       if(this.done||this.turn===0||this.phase!=='discard') return;

@@ -18,6 +18,9 @@ for n,r in enumerate("三 四 五 六 七 八 九 十 勾 圈 凯 尖 二 小王
 for i,name in enumerate([a+b for b in '万筒条' for a in '一二三四五六七八九']+'东风 南风 西风 北风 红中 发财 白板'.split()):
     calls['mj'+str(i)]=name+'！'
 def direction(sex,key):
+    if sex.startswith('mah'):
+        persona={'m':'爽朗的男青年','f':'温暖清亮的年轻女性','j':'阳光有活力的青年男声','z':'浑厚沉稳的中年男声'}[sex[3]]
+        return persona+'。自然地和朋友打麻将，标准普通话，语速轻快，发音清楚，保持平时说话的声线，不喊叫。'
     if sex.startswith('j'):return '用标准普通话，年轻阳光的男声，清亮自信，和朋友打牌。咬字清晰，短促有力，不拖音。'
     if sex.startswith('z'):return '标准普通话，浑厚沉稳的中年男声，轻松地和朋友打麻将，清晰干脆地报牌。'
     if sex.startswith('pick'):return '普通话女青年，干脆利落地报牌，发音标准，清亮自然。'
@@ -38,6 +41,25 @@ def produce(batch,limit):
             non_streaming_mode=True,max_new_tokens=limit,temperature=.69,subtalker_temperature=.74)
     for (sex,k,v),y in zip(batch,ys):sf.write(str(out/(sex+'_'+k+'.wav')),y,sr)
     print(batch[0],len(batch),round(time.time()-b,1),flush=True)
+if '--kong' in sys.argv:
+    torch.manual_seed(195)
+    calls.update(angang='暗杠。',bugang='补杠。',minggang='明杠。')
+    for n in [3,4]:
+        if n==4:calls.update(angang='暗杠！',bugang='补杠！',minggang='明杠！')
+        produce([(s+str(n),k,v) for s,v in [('j','Ryan'),('z','Uncle_Fu'),('mahf','Vivian')]
+                 for k in ('angang','bugang','minggang')],30)
+    sys.exit()
+if '--mahjong' in sys.argv:
+    torch.manual_seed(1945)
+    calls.update(angang='暗杠！',bugang='补杠！',minggang='明杠！',hu='胡了！')
+    for s,v,extra in [('f','Vivian','mj0 mj3 mj6 mj9 mj22 mj24 mj32 peng'),
+                      ('j','Ryan','mj9 mj12 mj13 mj25 mj26 mj31'),
+                      ('m','Dylan','mj2 mj13 mj31'),('z','Uncle_Fu','mj4 mj13 mj24 mj25 mj27 mj29')]:
+        keys=('angang bugang minggang hu zimo '+extra).split()
+        for i in (1,2):
+            for k in keys:calls[k]=calls[k].rstrip('！。')+('。' if i==1 else '！')
+            produce([('mah'+s+str(i),k,v) for k in keys],34)
+    sys.exit()
 if '--retake' in sys.argv:
     torch.manual_seed(612)
     for s,v,keys in [('j','Ryan','pair4 pair6 pair9 four2 four22 single16 single17 mj9 mj12 mj30 mj31'),
