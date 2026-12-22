@@ -6,6 +6,16 @@
 
 适用于 Android 7.0 及以上的 64 位设备（arm64-v8a、x86_64）。下载后打开 APK，按系统提示安装。此版本使用 Android 调试签名，同签名旧版可直接覆盖。遇到签名冲突请先保留旧版，卸载会清除本机积分和战绩。
 
+## 游戏实景
+
+Android 模拟器运行截图 · 1920 × 1200 · 点击图片放大
+
+| **游戏大厅** · 选择玩法 | **斗地主** · 对 A 接对 K |
+| :---: | :---: |
+| [![游戏大厅中的斗地主、麻将和松间象棋入口](docs/screenshots/v1.9.5/lobby.jpg)](https://raw.githubusercontent.com/easycome2009/joytable-offline/abecdf15dc9caa8b0a98ab950e24c4777d9395ef/docs/screenshots/v1.9.5/lobby.jpg) | [![地主打出一对 K，提示选中一对 A](docs/screenshots/v1.9.5/doudizhu.jpg)](https://raw.githubusercontent.com/easycome2009/joytable-offline/abecdf15dc9caa8b0a98ab950e24c4777d9395ef/docs/screenshots/v1.9.5/doudizhu.jpg) |
+| **经典麻将** · 四家弃牌与选牌提示 | **松间象棋** · 人机对弈与棋谱 |
+| [![基础麻将牌桌，四家弃牌分区显示，提示选中九条](docs/screenshots/v1.9.5/mahjong.jpg)](https://raw.githubusercontent.com/easycome2009/joytable-offline/abecdf15dc9caa8b0a98ab950e24c4777d9395ef/docs/screenshots/v1.9.5/mahjong.jpg) | [![松间象棋对弈，右侧显示难度与最近三步走棋记录](docs/screenshots/v1.9.5/xiangqi.jpg)](https://raw.githubusercontent.com/easycome2009/joytable-offline/abecdf15dc9caa8b0a98ab950e24c4777d9395ef/docs/screenshots/v1.9.5/xiangqi.jpg) |
+
 ## 选一局开玩
 
 | 游戏 | 玩法 |
